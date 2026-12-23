@@ -44,14 +44,6 @@
       </nav>
 
       <div class="user-pill">
-        <form method="post" action="{{ url_for('set_language') }}" style="margin:0;">
-          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-          <select name="language_pref" onchange="this.form.submit()" aria-label="{{ t('భాష', 'Language') }}" class="topbar-select">
-            <option value="both" {% if lang == 'both' %}selected{% endif %}>🌐 తెలుగు + English</option>
-            <option value="en" {% if lang == 'en' %}selected{% endif %}>🌐 English Only</option>
-            <option value="te" {% if lang == 'te' %}selected{% endif %}>🌐 తెలుగు మాత్రమే</option>
-          </select>
-        </form>
         <span class="user-chip">👤 {{ g.user['full_name'] }}</span>
         <a href="{{ url_for('logout') }}" class="btn-logout">{{ t("లాగౌట్", "Logout") }}</a>
       </div>

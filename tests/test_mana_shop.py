@@ -522,7 +522,9 @@ class ManaShopTests(unittest.TestCase):
         self.assertEqual(self.client.get("/samples").status_code, 404)
         self.assertEqual(self.client.get("/samples/1").status_code, 404)
         admin_html = self.client.get("/admin").data.decode("utf-8")
+        admin_header = admin_html.split('<header class="topbar">')[1].split("</header>")[0]
         self.assertNotIn("UI/UX Samples", admin_html)
+        self.assertNotIn("language_pref", admin_header)
         self.assertIn('name="language_pref"', admin_html)
 
     def test_voice_search_phonetic_and_voice_add_flows(self):

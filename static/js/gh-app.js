@@ -1308,21 +1308,10 @@
           ${navItems.map((n) => `<a href="#${n.id}" class="${n.active ? "active" : ""}">${n.icon} ${esc(n.label)}</a>`).join("")}
         </nav>
         <div class="user-pill">
-          <select id="lang-select" class="topbar-select" aria-label="Language">
-            <option value="both" ${s.lang === "both" ? "selected" : ""}>🌐 తెలుగు + English</option>
-            <option value="en" ${s.lang === "en" ? "selected" : ""}>🌐 English Only</option>
-            <option value="te" ${s.lang === "te" ? "selected" : ""}>🌐 తెలుగు మాత్రమే</option>
-          </select>
           <span class="user-chip" title="Saved locally in browser">💾 ${t("బ్రౌజర్ మోడ్", "Browser Saved")}</span>
         </div>
       </div>
     `;
-
-    document.getElementById("lang-select").addEventListener("change", (e) => {
-      state.settings.lang = e.target.value;
-      saveState();
-      render();
-    });
 
     const menuToggle = document.getElementById("mobile-menu-toggle");
     const navDrawer = document.getElementById("main-nav-drawer");
