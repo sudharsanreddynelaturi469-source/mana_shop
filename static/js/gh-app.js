@@ -2687,6 +2687,22 @@
       </div>
 
       <div class="card">
+        <h2>🌐 ${esc(t("భాష ఎంపిక", "Language Preference"))}</h2>
+        <p class="subtitle">${esc(t("యాప్ మరియు వాయిస్ అసిస్టెంట్ కోసం మీకు నచ్చిన భాషను ఎంచుకోండి.", "Choose your preferred language for labels and voice readback."))}</p>
+        <form id="settings-lang-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-top:10px;">
+          <div class="form-group" style="flex:1 1 240px;">
+            <label>${esc(t("భాష", "Language"))}</label>
+            <select name="lang" id="settings-lang-select">
+              <option value="both" ${s.lang === "both" ? "selected" : ""}>🌐 Telugu + English (తెలుగు + English)</option>
+              <option value="en" ${s.lang === "en" ? "selected" : ""}>🌐 English Only</option>
+              <option value="te" ${s.lang === "te" ? "selected" : ""}>🌐 తెలుగు మాత్రమే (Telugu Only)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn">💾 ${esc(t("భాష సేవ్ చేయి", "Save Language"))}</button>
+        </form>
+      </div>
+
+      <div class="card">
         <h2>🏪 ${esc(t("షాప్ & యజమాని వివరాలు (బిల్లులపై కనిపిస్తాయి)", "Shop & Owner Details (Editable & Printed on Bills)"))}</h2>
         <form id="shop-settings-form">
           <div class="form-grid">
@@ -2747,6 +2763,14 @@
         </div>
       </div>
     `;
+
+    document.getElementById("settings-lang-form").onsubmit = (e) => {
+      e.preventDefault();
+      state.settings.lang = document.getElementById("settings-lang-select").value;
+      saveState();
+      showFlash(t("✅ భాష మార్చబడింది!", "Language updated!"));
+      render();
+    };
 
     const ghHeaderToggle = document.getElementById("gh-header-toggle");
     const ghHeaderLbl = document.getElementById("gh-header-toggle-label");

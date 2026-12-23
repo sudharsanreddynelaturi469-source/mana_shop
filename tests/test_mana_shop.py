@@ -517,14 +517,13 @@ class ManaShopTests(unittest.TestCase):
         self.assertIn("Bill Settled", final_html)
         self.assertEqual(get_customer_summary(self.conn, cid)["pending_balance"], 0.0)
 
-    def test_ui_samples_gallery_and_pages_1_to_10(self):
+    def test_samples_removed_and_language_in_settings(self):
         self._login()
-        gal = self.client.get("/samples")
-        self.assertEqual(gal.status_code, 200)
-        for i in range(1, 11):
-            resp = self.client.get(f"/samples/{i}")
-            self.assertEqual(resp.status_code, 200, f"Sample {i} failed to render")
-            self.assertIn(f"Sample {i}:".encode("utf-8"), resp.data)
+        self.assertEqual(self.client.get("/samples").status_code, 404)
+        self.assertEqual(self.client.get("/samples/1").status_code, 404)
+        admin_html = self.client.get("/admin").data.decode("utf-8")
+        self.assertNotIn("UI/UX Samples", admin_html)
+        self.assertIn('name="language_pref"', admin_html)
 
     def test_voice_search_phonetic_and_voice_add_flows(self):
         # Create records with English-only names so we verify Telugu spoken search works phonetically

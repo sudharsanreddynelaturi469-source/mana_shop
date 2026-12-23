@@ -1293,35 +1293,6 @@ def create_app(test_config=None):
         q = request.args.get("q", "")
         return jsonify(get_products_overview(get_db(), search=q))
 
-    UI_SAMPLES = [
-        {"id": 1, "title": "Emerald FinTech SaaS", "tag": "Desktop Sidebar", "swatch": "linear-gradient(90deg,#059669,#10b981)", "desc": "Stripe/Razorpay-inspired sidebar with crisp KPI cards, recent Appu table & live balance collector."},
-        {"id": 2, "title": "Apple-Style Frosted Bento", "tag": "Glassmorphism", "swatch": "linear-gradient(90deg,#0ea5e9,#10b981)", "desc": "Soft ambient mesh background with frosted bento cards, pill buttons, and Telugu voice widget."},
-        {"id": 3, "title": "Touch-First Rural POS", "tag": "Big Button Mode", "swatch": "linear-gradient(90deg,#16a34a,#facc15)", "desc": "Zero-clutter extra-large Telugu/English tap tiles for effortless daily billing & Appu collection."},
-        {"id": 4, "title": "Dark Slate Executive Khata", "tag": "Dark Mode", "swatch": "linear-gradient(90deg,#0f172a,#10b981)", "desc": "Low-glare dark slate dashboard with high-contrast financial cards and chronological bill timeline."},
-        {"id": 5, "title": "Warm Kirana Ledger & Receipt", "tag": "Heritage Print", "swatch": "linear-gradient(90deg,#78350f,#d97706)", "desc": "Traditional ledger paper aesthetic with Shop Owner details, itemized bill & Appu balance stamp."},
-        {"id": 6, "title": "Split-Screen Fast POS", "tag": "Live Receipt", "swatch": "linear-gradient(90deg,#0284c7,#059669)", "desc": "Tap products on the left and watch the customer's Cash + PhonePe + Appu receipt update live on the right."},
-        {"id": 7, "title": "Mobile-First Appu Feed", "tag": "Phone Layout", "swatch": "linear-gradient(90deg,#064e3b,#34d399)", "desc": "Phone-optimized card feed with bottom navigation bar, voice banner, and village debtor cards."},
-        {"id": 8, "title": "GST & Profit Analytics Center", "tag": "Data & Charts", "swatch": "linear-gradient(90deg,#0f172a,#0284c7)", "desc": "Multi-period FIFO profit cards (Daily/Monthly/Yearly), inventory cost vs retail, and 6-month profit chart."},
-        {"id": 9, "title": "Swiss Minimalist Grid", "tag": "Ultra-Clean", "swatch": "linear-gradient(90deg,#111827,#059669)", "desc": "High-whitespace monochrome layout with instant live search across customers, villages, and balances."},
-        {"id": 10, "title": "Voice-First Kirana Stage", "tag": "Voice Assistant", "swatch": "linear-gradient(90deg,#042f2e,#10b981)", "desc": "Centered Telugu/English voice orb with instant spoken confirmation card before saving any transaction."},
-    ]
-
-    @app.route("/samples")
-    def samples_gallery():
-        return render_template("samples_index.html", samples=UI_SAMPLES)
-
-    @app.route("/samples/<int:num>")
-    def sample_detail(num):
-        if num < 1 or num > 10:
-            return redirect(url_for("samples_gallery"))
-        meta = UI_SAMPLES[num - 1]
-        return render_template(
-            "sample_shell.html",
-            num=num,
-            meta=meta,
-            partial_template=f"samples/sample_{num}.html",
-        )
-
     return app
 
 
