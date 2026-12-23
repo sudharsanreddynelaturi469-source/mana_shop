@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang == 'en' else 'te' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#e6ebf0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>{% block title %}{{ shop['shop_name'] }} - {{ t("మన షాప్", "Mana Shop") }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% if g.user %}
+  <header class="topbar">
+    <a href="{{ url_for('dashboard') }}" class="brand">
+      <span class="brand-logo">🏪</span>
+      <span>
+        {{ shop['shop_name'] or t("మన షాప్", "Mana Shop") }}
+        <small>
+          {% if shop['owner_name'] %}{{ shop['owner_name'] }}{% if shop['owner_phone'] %} · {{ shop['owner_phone'] }}{% endif %}{% else %}{{ t("ప్రైవేట్ షాప్ ఖాతా", "Private Shop Ledger & Appu") }}{% endif %}
+        </small>
+      </span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">🏠 {{ t("హోమ్", "Home") }}</a>
+      <a href="{{ url_for('sales_page') }}" class="{% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">🧾 {{ t("అమ్మకాలు", "Sales") }}</a>
+      <a href="{{ url_for('customers_page') }}" class="{% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">👥 {{ t("కస్టమర్లు", "Customers") }}</a>
+      <a href="{{ url_for('villages_page') }}" class="{% if request.endpoint == 'villages_page' %}active{% endif %}">🏘️ {{ t("గ్రామాలు", "Villages") }}</a>
+      <a href="{{ url_for('products_page') }}" class="{% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">📦 {{ t("సరుకు", "Stock") }}</a>
+      <a href="{{ url_for('reports_page') }}" class="{% if request.endpoint == 'reports_page' %}active{% endif %}">📊 {{ t("లాభం", "Reports") }}</a>
+      <a href="{{ url_for('admin_page') }}" class="{% if request.endpoint == 'admin_page' %}active{% endif %}">⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</a>
+    </nav>
+
+    <div class="user-pill">
+      <form method="post" action="{{ url_for('set_language') }}" style="margin:0;">
+        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <select name="language_pref" onchange="this.form.submit()" aria-label="{{ t('భాష', 'Language') }}" class="topbar-select">
+          <option value="both" {% if lang == 'both' %}selected{% endif %}>🌐 తెలుగు + English</option>
+          <option value="en" {% if lang == 'en' %}selected{% endif %}>🌐 English Only</option>
+          <option value="te" {% if lang == 'te' %}selected{% endif %}>🌐 తెలుగు మాత్రమే</option>
+        </select>
+      </form>
+      <span class="user-chip">👤 {{ g.user['full_name'] }}</span>
+      <a href="{{ url_for('logout') }}" class="btn-logout">{{ t("లాగౌట్", "Logout") }}</a>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if g.user %}
+  <button type="button" class="floating-mic no-print" data-mic-btn title="{{ t('మాట్లాడండి', 'Speak') }}">
+    🎤 {{ t("మాట్లాడండి", "Speak") }}
+  </button>
+
+  <nav class="mobile-bottom-nav no-print" aria-label="Mobile Navigation">
+    <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <span class="mnav-ico">🏠</span>
+      <span>{{ t("హోమ్", "Home") }}</span>
+    </a>
+    <a href="{{ url_for('sales_page') }}" class="{% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
+      <span class="mnav-ico">🧾</span>
+      <span>{{ t("బిల్లు", "Bill") }}</span>
+    </a>
+    <button type="button" class="mnav-mic" data-mic-btn aria-label="{{ t('మాట్లాడండి', 'Speak') }}">
+      <span class="mnav-mic-orb">🎤</span>
+      <span>{{ t("మాట్లాడు", "Speak") }}</span>
+    </button>
+    <a href="{{ url_for('customers_page') }}" class="{% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
+      <span class="mnav-ico">📒</span>
+      <span>{{ t("అప్పు", "Appu") }}</span>
+    </a>
+    <a href="{{ url_for('products_page') }}" class="{% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
+      <span class="mnav-ico">📦</span>
+      <span>{{ t("స్టాక్", "Stock") }}</span>
+    </a>
+  </nav>
+
+  <div class="modal-backdrop no-print" id="voice-modal">
+    <div class="modal-card">
+      <h2 id="vm-title">{{ t("నిర్ధారించండి", "Confirm") }}</h2>
+      <p id="vm-te" style="font-size:1.18rem; font-weight:700; color:var(--primary-dark); margin:10px 0;"></p>
+      <p id="vm-en" style="color:var(--text-secondary); margin:6px 0;"></p>
+      <div class="modal-actions">
+        <button type="button" id="vm-confirm" class="btn">✅ {{ t("అవును, సేవ్ చేయి", "Yes, Save") }}</button>
+        <a href="#" id="vm-go" class="btn btn-accent" style="display:none;">{{ t("తెరవండి", "Open") }}</a>
+        <button type="button" id="vm-cancel" class="btn btn-secondary">✖ {{ t("మూసివేయి", "Close") }}</button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <script>window.MANA_LANG = "{{ lang }}";</script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

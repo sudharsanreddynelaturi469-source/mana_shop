@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}{{ t("కస్టమర్లు & అప్పులు", "Customers & Appu") }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>👥 {{ t("కస్టమర్లు & అప్పుల జాబితా", "Customers & Credit (Appu)") }}</h1>
+    <p class="subtitle">{{ t("ప్రతి కస్టమర్‌కు శాశ్వత సీరియల్ నంబర్ (#001, #002...) ఇవ్వబడుతుంది.", "Every customer gets a permanent serial number (#001, #002...). Search by name, number, mobile, or village.") }}</p>
+  </div>
+  <a href="{{ url_for('villages_page') }}" class="btn btn-secondary">🏘️ {{ t("గ్రామాల వారీగా చూడండి", "Village View") }}</a>
+</div>
+
+<div class="owner-banner">
+  <div>
+    <strong>🏪 {{ shop['shop_name'] or "Mana Shop" }}</strong>
+    {% if shop['owner_name'] %} · 👤 {{ t("యజమాని", "Owner") }}: <strong>{{ shop['owner_name'] }}</strong>{% endif %}
+    {% if shop['owner_phone'] %} · 📞 {{ shop['owner_phone'] }}{% endif %}
+    {% if shop['shop_address'] %} · 📍 {{ shop['shop_address'] }}{% endif %}
+  </div>
+  <a href="{{ url_for('admin_page') }}#shop-owner" class="btn btn-secondary btn-sm">✏️ {{ t("యజమాని వివరాలు మార్చు", "Edit Owner Details") }}</a>
+</div>
+
+<div class="card">
+  <h2>➕ {{ t("కొత్త కస్టమర్ నమోదు & వస్తువులు", "Register New Customer (with Optional Items & Payment)") }}</h2>
+  <form id="add-customer-form" method="post" action="{{ url_for('add_customer_route') }}">
+    <input type="hidden" name="sale_mode" value="itemized">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>{{ t("పేరు", "Customer Name") }} *</label>
+        <input type="text" name="name" required placeholder="e.g. Ramesh">
+      </div>
+      <div class="form-group">
+        <label>{{ t("తెలుగు పేరు (వాయిస్ కోసం)", "Telugu Name (optional for voice)") }}</label>
+        <input type="text" name="name_te" placeholder="e.g. రమేష్">
+      </div>
+      <div class="form-group">
+        <label>{{ t("తండ్రి / సంరక్షకుడు (ఐచ్ఛికం)", "Father / Care of (Optional)") }}</label>
+        <input type="text" name="care_of" placeholder="e.g. S/o Venkataiah">
+      </div>
+      <div class="form-group">
+        <label>{{ t("గ్రామం", "Village") }} *</label>
+        <input type="text" name="village" required placeholder="e.g. Gurazala">
+      </div>
+      <div class="form-group">
+        <label>{{ t("మొబైల్ నంబర్", "Mobile Number") }}</label>
+        <input type="tel" name="mobile" placeholder="10-digit phone">
+      </div>
+      <div class="form-group">
+        <label>{{ t("చిరునామా (ఐచ్ఛికం)", "Optional Address") }}</label>
+        <input type="text" name="address" placeholder="Street / landmark (optional)">
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <h3 style="margin:0 0 4px; font-size:1.02rem;">
+        🛒 {{ t("ఇప్పుడు తీసుకున్న వస్తువులు & చెల్లింపు (ఐచ్ఛికం — 1 లేదా అనేక వస్తువులు, నగదు / PhonePe / అప్పు)", "Items Taken Now & Payment (Optional — 1 or multiple items, Cash / PhonePe / Appu)") }}
+      </h3>
+      {% include "_bill_widget.html" %}
+    </div>
+
+    <button type="submit" class="btn" style="margin-top:14px;">💾 {{ t("కస్టమర్ (మరియు వస్తువులు) సేవ్ చేయి", "Register Customer & Save Items") }}</button>
+  </form>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('customers_page') }}" class="search-bar">
+    <input type="text" name="q" value="{{ search }}"
+           placeholder="{{ t('పేరు, సీరియల్ నంబర్ (001), ఫోన్ లేదా గ్రామం తో వెతకండి', 'Search by name, serial # (001), phone, or village...') }}">
+    <select name="village" style="max-width:220px;">
+      <option value="">{{ t("అన్ని గ్రామాలు", "All Villages") }}</option>
+      {% for v in villages %}
+        <option value="{{ v.village }}" {% if selected_village == v.village %}selected{% endif %}>
+          {{ v.village }} ({{ v.customer_count }})
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">🔍 {{ t("వెతుకు", "Search") }}</button>
+  </form>
+
+  {% if customers %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("సీరియల్ #", "Serial #") }}</th>
+          <th>{{ t("గ్రామం", "Village") }}</th>
+          <th>{{ t("కస్టమర్ పేరు", "Name") }}</th>
+          <th>{{ t("మొబైల్", "Mobile") }}</th>
+          <th class="num">{{ t("మొత్తం కొనుగోళ్లు", "Total Purchases") }}</th>
+          <th class="num">{{ t("ఇచ్చిన అప్పు", "Credit Given") }}</th>
+          <th class="num">{{ t("చెల్లించినది", "Total Paid") }}</th>
+          <th class="num">{{ t("ప్రస్తుత బాకీ", "Current Pending") }}</th>
+          <th>{{ t("ఖాతా", "Ledger") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td><span class="serial-pill">{{ c.serial_number }}</span></td>
+          <td>{{ c.village }}</td>
+          <td>
+            <a href="{{ url_for('customer_detail', customer_id=c.id) }}"><strong>{{ c.name }}</strong></a>
+            {% if c.care_of %}<div class="subtitle" style="font-size:0.78rem;">{{ c.care_of }}</div>{% endif %}
+            {% if c.name_te and lang != 'en' %}<div class="subtitle" style="font-size:0.8rem;">{{ c.name_te }}</div>{% endif %}
+          </td>
+          <td>{{ c.mobile or "-" }}</td>
+          <td class="num">{{ c.total_purchases | inr }}</td>
+          <td class="num">{{ c.total_credit_given | inr }}</td>
+          <td class="num">{{ c.total_paid | inr }}</td>
+          <td class="num">
+            {% if c.pending_balance > 0 %}
+              <span class="badge badge-red">{{ c.pending_balance | inr }}</span>
+            {% else %}
+              <span class="badge badge-green">₹0</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <a href="{{ url_for('customer_detail', customer_id=c.id) }}" class="btn btn-sm btn-secondary">📒 {{ t("ఖాతా", "Open") }}</a>
+              <div class="dots-menu no-print">
+                <button type="button" class="dots-trigger" data-dots-btn style="width:34px;height:34px;font-size:1rem;" aria-label="More options">⋮</button>
+                <div class="dots-dropdown">
+                  <a href="{{ url_for('customer_detail', customer_id=c.id) }}" class="dots-item">📒 {{ t("ఖాతా తెరువు", "Open Ledger") }}</a>
+                  <form method="post" action="{{ url_for('delete_customer_route', customer_id=c.id) }}" style="margin:0;"
+                        onsubmit="return confirm('Delete {{ c.name }}? You can restore within 30 days in Settings.');">
+                    <input type="hidden" name="next" value="{{ url_for('customers_page') }}">
+                    <button type="submit" class="dots-item dots-item-danger">🗑️ {{ t("కస్టమర్‌ను తొలగించు", "Delete Customer") }}</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="subtitle">{{ t("సరిపోలే కస్టమర్లు లేరు.", "No customers match your search yet.") }}</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.ManaShop && window.ManaShop.initBillWidget) {
+    window.ManaShop.initBillWidget({
+      rootId: "add-customer-form",
+      emptyText: "{{ t('వస్తువులు లేకుండానే కస్టమర్‌ను నమోదు చేయవచ్చు లేదా పైనుండి 1 లేదా అనేక వస్తువులు చేర్చండి.', 'Leave empty to only register customer, or add 1 or more items above.') }}"
+    });
+  }
+});
+</script>
+{% endblock %}

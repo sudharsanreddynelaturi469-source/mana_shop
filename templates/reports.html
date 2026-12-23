@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ t("నివేదికలు", "Reports") }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📊 {{ t("లాభం, GST & స్టాక్ విలువ నివేదికలు", "Profit, GST & Stock Valuation Reports") }}</h1>
+    <p class="subtitle">{{ t("అమ్మిన సరుకు అసలు కొనుగోలు ఖర్చు (FIFO, పన్ను లేకుండా) ఆధారంగా లాభం లెక్కించబడుతుంది.", "Profit calculated using actual FIFO purchase cost (tax-exclusive) vs selling revenue (tax-exclusive).") }}</p>
+  </div>
+  <button type="button" class="btn btn-secondary no-print" onclick="window.print()">🖨️ {{ t("ప్రింట్", "Print Report") }}</button>
+</div>
+
+<div class="card no-print">
+  <form method="get" action="{{ url_for('reports_page') }}" class="form-grid" style="align-items:end;">
+    <div class="form-group">
+      <label>{{ t("రోజు తేదీ", "Daily Date") }}</label>
+      <input type="date" name="date" value="{{ reports['filters']['date'] }}">
+    </div>
+    <div class="form-group">
+      <label>{{ t("నెల", "Monthly Period") }}</label>
+      <input type="month" name="month" value="{{ reports['filters']['month'] }}">
+    </div>
+    <div class="form-group">
+      <label>{{ t("సంవత్సరం", "Yearly Period") }}</label>
+      <input type="text" name="year" value="{{ reports['filters']['year'] }}" pattern="\d{4}">
+    </div>
+    <div class="form-group">
+      <button type="submit" class="btn">🔄 {{ t("అప్‌డేట్ చేయి", "Apply Filters") }}</button>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid">
+  {% for label_te, label_en, accent_cls, block in [
+    ("ఈరోజు", "Today", "info", reports["daily"]),
+    ("ఈ నెల", "This Month", "success", reports["monthly"]),
+    ("ఈ సంవత్సరం", "This Year", "warn", reports["yearly"]),
+    ("మొత్తం (All-Time)", "All-Time", "success", reports["all_time"])
+  ] %}
+  <div class="kpi-card {{ accent_cls }}">
+    <div class="kpi-label">{{ t(label_te, label_en) }} ({{ t("లాభం", "Profit") }})</div>
+    <div class="kpi-value">{{ block["profit"] | inr }}</div>
+    <div class="kpi-sub">{{ t("అమ్మకాలు", "Sales") }}: <strong>{{ block["sales_incl_tax"] | inr }}</strong> ({{ block["bill_count"] }} bills)</div>
+    <div class="kpi-sub">Output GST: {{ block["output_gst"] | inr }} · Input GST: {{ block["input_gst"] | inr }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>🧾 {{ t("పన్ను & విలువ పోలిక (మొత్తం)", "Tax-Inclusive vs Exclusive & GST (All Time)") }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{{ t("వివరం", "Metric") }}</th><th class="num">Excl. Tax</th><th class="num">GST</th><th class="num">Incl. Tax</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>{{ t("మొత్తం అమ్మకాలు", "Total Sales") }}</strong></td>
+            <td class="num">{{ reports["all_time"]["sales_excl_tax"] | inr }}</td>
+            <td class="num">{{ reports["all_time"]["output_gst"] | inr }}</td>
+            <td class="num"><strong>{{ reports["all_time"]["sales_incl_tax"] | inr }}</strong></td>
+          </tr>
+          <tr>
+            <td><strong>{{ t("FIFO ఖర్చు (అమ్మిన సరుకు)", "FIFO Cost of Goods Sold") }}</strong></td>
+            <td class="num">{{ reports["all_time"]["cost_excl_tax"] | inr }}</td>
+            <td class="num">{{ reports["all_time"]["input_gst"] | inr }}</td>
+            <td class="num">{{ reports["all_time"]["cost_incl_tax"] | inr }}</td>
+          </tr>
+          <tr>
+            <td><strong>{{ t("మొత్తం కొన్న సరుకు", "Total Stock Purchased") }}</strong></td>
+            <td class="num">{{ reports["purchases_summary"]["total_purchased_excl_tax"] | inr }}</td>
+            <td class="num">{{ reports["purchases_summary"]["total_eligible_purchase_gst"] | inr }}</td>
+            <td class="num">{{ reports["purchases_summary"]["total_purchased_incl_tax"] | inr }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📦 {{ t("మిగిలిన సరుకు విలువ & బాకీ", "Unsold Inventory Value & Credit") }}</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr>
+            <td>{{ t("మిగిలిన సరుకు కొనుగోలు విలువ (Excl. Tax)", "Unsold Inventory Cost (Excl. Tax)") }}</td>
+            <td class="num"><strong>{{ reports["purchases_summary"]["unsold_inventory_cost_excl"] | inr }}</strong></td>
+          </tr>
+          <tr>
+            <td>{{ t("మిగిలిన సరుకు కొనుగోలు విలువ (Incl. Tax)", "Unsold Inventory Cost (Incl. Tax)") }}</td>
+            <td class="num"><strong>{{ reports["purchases_summary"]["unsold_inventory_cost_incl"] | inr }}</strong></td>
+          </tr>
+          <tr>
+            <td>{{ t("మిగిలిన సరుకు అంచనా అమ్మకం విలువ", "Unsold Inventory Retail Value") }}</td>
+            <td class="num"><strong>{{ reports["purchases_summary"]["unsold_inventory_retail_value"] | inr }}</strong></td>
+          </tr>
+          <tr>
+            <td>{{ t("మొత్తం రావాల్సిన కస్టమర్ అప్పు", "Total Outstanding Customer Credit") }}</td>
+            <td class="num"><span class="badge badge-red">{{ reports["total_outstanding_credit"] | inr }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🏷️ {{ t("వస్తువుల వారీగా లాభం", "Item-wise Profit Breakdown") }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("వస్తువు", "Item") }}</th>
+          <th class="num">{{ t("అమ్మిన పరిమాణం", "Qty Sold") }}</th>
+          <th class="num">{{ t("అమ్మకాలు (Excl. GST)", "Sales (Excl)") }}</th>
+          <th class="num">Output GST</th>
+          <th class="num">{{ t("అమ్మకాలు (Incl. GST)", "Sales (Incl)") }}</th>
+          <th class="num">{{ t("ఖర్చు (Excl. GST)", "Cost (Excl)") }}</th>
+          <th class="num">{{ t("లాభం", "Profit") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in reports["item_profits"] %}
+          <tr>
+            <td><a href="{{ url_for('product_detail', product_id=item['id']) }}"><strong>{{ dn(item["name"], item["name_te"]) }}</strong></a></td>
+            <td class="num">{{ item["qty_sold"] | qty }} {{ item["unit"] }}</td>
+            <td class="num">{{ item["sales_excl_tax"] | inr }}</td>
+            <td class="num">{{ item["output_gst"] | inr }}</td>
+            <td class="num">{{ item["sales_incl_tax"] | inr }}</td>
+            <td class="num">{{ item["cost_excl_tax"] | inr }}</td>
+            <td class="num"><strong>{{ item["profit"] | inr }}</strong></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="subtitle">{{ t("వస్తువులు లేవు.", "No items available yet.") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>⚖️ {{ t("పాత vs కొత్త స్టాక్ ధరల పోలిక", "Previous Stock vs New Stock Purchase Prices") }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("వస్తువు", "Item") }}</th>
+          <th class="num">{{ t("పాత ధర (Excl)", "Previous Cost (Excl)") }}</th>
+          <th class="num">{{ t("కొత్త ధర (Excl)", "Latest Cost (Excl)") }}</th>
+          <th class="num">{{ t("తేడా", "Difference") }}</th>
+          <th class="num">{{ t("కొత్త ధర (Incl)", "Latest Cost (Incl)") }}</th>
+          <th>{{ t("చివరి తేదీ", "Latest Date") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in reports["price_comparisons"] %}
+          <tr>
+            <td><a href="{{ url_for('product_detail', product_id=p['id']) }}"><strong>{{ p["name"] }}</strong></a></td>
+            <td class="num">{{ (p["previous_purchase_excl"] | inr) if p["previous_purchase_excl"] is not none else "-" }}</td>
+            <td class="num"><strong>{{ p["latest_purchase_excl"] | inr }}</strong></td>
+            <td class="num">
+              {% if p["price_diff_excl"] is not none %}
+                <span class="badge {% if p['price_diff_excl'] > 0 %}badge-red{% elif p['price_diff_excl'] < 0 %}badge-green{% else %}badge-blue{% endif %}">
+                  {{ "+" if p["price_diff_excl"] > 0 else "" }}{{ p["price_diff_excl"] | inr }}
+                </span>
+              {% else %}-{% endif %}
+            </td>
+            <td class="num">{{ p["latest_purchase_incl"] | inr }}</td>
+            <td>{{ p["latest_purchase_date"] | dmy }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="subtitle">{{ t("స్టాక్ కొనుగోళ్లు లేవు.", "No stock purchases recorded yet.") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

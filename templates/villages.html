@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ t("గ్రామాలు", "Villages") }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>🏘️ {{ t("గ్రామాల వారీగా ఖాతాలు", "Village-wise Customer & Credit List") }}</h1>
+    <p class="subtitle">{{ t("గ్రామంపై నొక్కి ఆ గ్రామ కస్టమర్లు, ఫోన్ నంబర్లు మరియు బాకీలను చూడండి.", "Select any village to view all customers, serial numbers, phone numbers, and pending Appu.") }}</p>
+  </div>
+  <a href="{{ url_for('customers_page') }}" class="btn btn-secondary">➕ {{ t("కొత్త కస్టమర్", "Add Customer") }}</a>
+</div>
+
+{% if selected_village %}
+<div class="card" id="selected-village-card">
+  <div class="card-head" style="align-items:flex-start;">
+    <div>
+      <h2>📍 {{ selected_village }} — {{ t("కస్టమర్లు", "Customers") }} ({{ customers | length }})</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <a class="btn btn-sm btn-secondary" href="{{ url_for('villages_page') }}">← {{ t("అన్ని గ్రామాలు", "All Villages") }}</a>
+        <a class="btn btn-sm {% if not only_debtors %}btn{% else %}btn-secondary{% endif %}" href="{{ url_for('villages_page', village=selected_village) }}">{{ t("అందరూ", "All Customers") }}</a>
+        <a class="btn btn-sm {% if only_debtors %}btn-accent{% else %}btn-secondary{% endif %}" href="{{ url_for('villages_page', village=selected_village, debtors='1') }}">{{ t("బాకీ ఉన్నవారు మాత్రమే", "Debtors Only") }}</a>
+      </div>
+    </div>
+    <div class="dots-menu no-print">
+      <button type="button" class="dots-trigger" data-dots-btn aria-label="Village options" title="{{ t('ఎంపికలు', 'Options') }}">⋮</button>
+      <div class="dots-dropdown">
+        <form method="post" action="{{ url_for('delete_village_route') }}" style="margin:0;"
+              onsubmit="return confirm('Delete village {{ selected_village }} and its customers? You can restore within 30 days in Settings.');">
+          <input type="hidden" name="village_name" value="{{ selected_village }}">
+          <button type="submit" class="dots-item dots-item-danger">🗑️ {{ t("గ్రామం తొలగించు", "Delete Village") }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("పేరు", "Customer") }}</th>
+          <th class="num">{{ t("బాకీ అప్పు", "Pending") }}</th>
+          <th>{{ t("ఖాతా", "Ledger") }}</th>
+          <th>{{ t("మొబైల్", "Mobile") }}</th>
+          <th class="num">{{ t("కొనుగోళ్లు", "Purchases") }}</th>
+          <th class="num">{{ t("చెల్లించినది", "Paid") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+          <tr>
+            <td>
+              <span class="serial-pill">#{{ c["serial_number"] }}</span>
+              <a href="{{ url_for('customer_detail', customer_id=c['id']) }}" style="margin-left:4px;"><strong>{{ dn(c["name"], c["name_te"]) }}</strong></a>
+            </td>
+            <td class="num">
+              {% if c["pending_balance"] > 0 %}
+                <span class="badge badge-red">{{ c["pending_balance"] | inr }}</span>
+              {% else %}
+                <span class="badge badge-green">₹0</span>
+              {% endif %}
+            </td>
+            <td><a href="{{ url_for('customer_detail', customer_id=c['id']) }}" class="btn btn-sm btn-secondary">📒 {{ t("తెరువు", "Open") }}</a></td>
+            <td>{{ c["mobile"] or "-" }}</td>
+            <td class="num">{{ c["total_purchases"] | inr }}</td>
+            <td class="num">{{ c["total_paid"] | inr }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="subtitle">{{ t("ఈ గ్రామంలో కస్టమర్లు లేరు.", "No matching customers in this village.") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card" id="all-villages-card">
+  <div class="card-head">
+    <h2>{{ t("గ్రామాలు", "Villages") }} ({{ villages | length }})</h2>
+  </div>
+  <form method="get" action="{{ url_for('villages_page') }}" class="search-bar">
+    {% if selected_village %}<input type="hidden" name="village" value="{{ selected_village }}">{% endif %}
+    <input type="text" name="q" value="{{ search or '' }}" data-voice-submit="1"
+           placeholder="{{ t('గ్రామం పేరు చెప్పండి లేదా వెతకండి...', 'Speak or search village name...') }}">
+    <button type="submit" class="btn btn-secondary">🔍 {{ t("వెతుకు", "Search") }}</button>
+  </form>
+  {% if villages %}
+  <div class="village-grid">
+    {% for v in villages %}
+    <a class="village-card {% if selected_village and selected_village.lower() == v['village'].lower() %}active{% endif %}"
+       href="{{ url_for('villages_page', village=v['village']) }}">
+      <div style="font-size:1.12rem; font-weight:800;">📍 {{ v['village'] }}</div>
+      <div class="subtitle" style="margin:6px 0;">
+        {{ t("కస్టమర్లు", "Customers") }}: <strong>{{ v['customer_count'] }}</strong> · {{ t("బాకీ ఉన్నవారు", "Debtors") }}: <strong>{{ v['debtors_count'] }}</strong>
+      </div>
+      <div>
+        {% if v['total_pending'] > 0 %}
+          <span class="badge badge-red">{{ t("బాకీ", "Pending") }}: {{ v['total_pending'] | inr }}</span>
+        {% else %}
+          <span class="badge badge-green">{{ t("బాకీ లేదు", "All Cleared") }} (₹0)</span>
+        {% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="subtitle">{{ t("గ్రామాల వివరాలు లేవు.", "No village records yet.") }}</p>
+  {% endif %}
+</div>
+{% endblock %}

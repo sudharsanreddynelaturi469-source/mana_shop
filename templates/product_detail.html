@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ dn(product["name"], product["name_te"]) }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📦 {{ dn(product["name"], product["name_te"]) }} <span class="serial-pill">{{ product["item_number"] }}</span></h1>
+    <p class="subtitle">Unit: {{ product["unit"] }} · GST: {{ product["gst_percent"] | qty }}%</p>
+  </div>
+  <a href="{{ url_for('products_page') }}" class="btn btn-secondary">← {{ t("వస్తువుల జాబితా", "Back to Products") }}</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card info">
+    <div class="kpi-label">{{ t("మిగిలిన స్టాక్", "Remaining Stock") }}</div>
+    <div class="kpi-value">{{ product["remaining_stock"] | qty }} {{ product["unit"] }}</div>
+    <div class="kpi-sub">{{ t("మొత్తం కొన్నది", "Purchased") }}: {{ product["total_purchased"] | qty }} · {{ t("అమ్మింది", "Sold") }}: {{ product["total_sold"] | qty }}</div>
+  </div>
+  <div class="kpi-card success">
+    <div class="kpi-label">{{ t("అమ్మకం ధర", "Selling Price") }}</div>
+    <div class="kpi-value">{{ product["selling_incl"] | inr }}</div>
+    <div class="kpi-sub">{{ t("పన్ను లేకుండా", "Excl. GST") }}: {{ product["selling_excl"] | inr }} ({{ product["gst_percent"] }}%)</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label">FIFO {{ t("కొనుగోలు ధర", "Purchase Cost") }}</div>
+    <div class="kpi-value">{{ product["fifo_cost_excl"] | inr }}</div>
+    <div class="kpi-sub">{{ t("అంచనా లాభం", "Est. Profit/Unit") }}: {{ product["profit_per_item"] | inr }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>📥 {{ t("కొత్త స్టాక్ బ్యాచ్ జోడించు", "Add New Stock Batch") }}</h2>
+    <form method="post" action="{{ url_for('add_stock_route', product_id=product['id']) }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ t("పరిమాణం", "Quantity") }} *</label>
+          <input type="number" step="0.01" min="0.01" name="quantity" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొనుగోలు ధర", "Purchase Price") }} *</label>
+          <input type="number" step="0.01" min="0" name="purchase_price" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("ధరలో GST ఉందా?", "Price Mode") }}</label>
+          <select name="price_is_inclusive">
+            <option value="0">{{ t("కాదు (Excl. Tax)", "Excl. Tax") }}</option>
+            <option value="1">{{ t("అవును (Incl. Tax)", "Incl. Tax") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>GST %</label>
+          <input type="number" step="0.01" min="0" name="gst_percent" value="{{ product['gst_percent'] }}">
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొత్త అమ్మకం ధర (ఐచ్ఛికం)", "New Selling Price (Optional)") }}</label>
+          <input type="number" step="0.01" min="0" name="new_selling_price">
+        </div>
+        <div class="form-group">
+          <label>{{ t("తేదీ", "Purchase Date") }}</label>
+          <input type="date" name="purchase_date" value="{{ today }}">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>{{ t("సప్లైయర్ నోట్", "Supplier Note") }}</label>
+        <input type="text" name="supplier_note">
+      </div>
+      <button type="submit" class="btn btn-accent" style="margin-top:12px;">📦 {{ t("స్టాక్ బ్యాచ్ సేవ్ చేయి", "Save Stock Batch") }}</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>✏️ {{ t("వస్తువు వివరాలు మార్చు", "Edit Item Pricing") }}</h2>
+    <form method="post" action="{{ url_for('update_product_route', product_id=product['id']) }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ t("వస్తువు పేరు", "Item Name") }} *</label>
+          <input type="text" name="name" value="{{ product['name'] }}" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("తెలుగు పేరు", "Telugu Name") }}</label>
+          <input type="text" name="name_te" value="{{ product['name_te'] }}">
+        </div>
+        <div class="form-group">
+          <label>{{ t("యూనిట్", "Unit") }}</label>
+          <input type="text" name="unit" value="{{ product['unit'] }}" required>
+        </div>
+        <div class="form-group">
+          <label>GST %</label>
+          <input type="number" step="0.01" min="0" name="gst_percent" value="{{ product['gst_percent'] }}">
+        </div>
+        <div class="form-group">
+          <label>{{ t("అమ్మకం ధర", "Selling Price") }} (₹)</label>
+          <input type="number" step="0.01" min="0" name="selling_price" value="{{ product['selling_price'] }}" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("అమ్మకం GST విధానం", "Selling GST Mode") }}</label>
+          <select name="selling_price_is_inclusive">
+            <option value="1" {% if product['selling_price_is_inclusive'] %}selected{% endif %}>Tax Inclusive</option>
+            <option value="0" {% if not product['selling_price_is_inclusive'] %}selected{% endif %}>Tax Exclusive</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t("తక్కువ స్టాక్ అలర్ట్", "Low Stock Alert") }}</label>
+          <input type="number" step="0.1" min="0" name="low_stock_threshold" value="{{ product['low_stock_threshold'] }}">
+        </div>
+      </div>
+      <button type="submit" class="btn" style="margin-top:12px;">💾 {{ t("వివరాలు అప్‌డేట్ చేయి", "Update Details") }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>📜 {{ t("స్టాక్ బ్యాచ్ చరిత్ర (FIFO)", "Stock Batches (Old vs New & FIFO)") }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t("తేదీ", "Date") }}</th>
+            <th class="num">{{ t("కొన్నది", "Purchased") }}</th>
+            <th class="num">{{ t("మిగిలింది", "Remaining") }}</th>
+            <th class="num">{{ t("ధర (Excl)", "Excl GST") }}</th>
+            <th class="num">{{ t("ధర (Incl)", "Incl GST") }}</th>
+            <th class="num">{{ t("పాత ధర", "Prev Cost") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in batches %}
+            <tr>
+              <td>{{ b["purchase_date"] | dmy }}</td>
+              <td class="num">{{ b["quantity_purchased"] | qty }}</td>
+              <td class="num"><span class="badge {% if b['quantity_remaining'] > 0 %}badge-green{% else %}badge-blue{% endif %}">{{ b["quantity_remaining"] | qty }}</span></td>
+              <td class="num"><strong>{{ b["purchase_price_excl_tax"] | inr }}</strong></td>
+              <td class="num">{{ b["purchase_price_incl_tax"] | inr }}</td>
+              <td class="num">{{ (b["previous_price_excl_tax"] | inr) if b["previous_price_excl_tax"] is not none else "-" }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="subtitle">{{ t("బ్యాచ్‌లు లేవు.", "No batches recorded.") }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🧾 {{ t("ఇటీవలి అమ్మకాలు", "Recent Sales") }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t("బిల్లు", "Bill #") }}</th>
+            <th>{{ t("కస్టమర్", "Customer") }}</th>
+            <th class="num">{{ t("పరిమాణం", "Qty") }}</th>
+            <th class="num">{{ t("మొత్తం", "Total") }}</th>
+            <th class="num">{{ t("లాభం", "Profit") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sales_history %}
+            <tr>
+              <td><span class="serial-pill">{{ s["bill_number"] }}</span></td>
+              <td>{{ s["customer_name"] or t("నగదు కస్టమర్", "Walk-in") }}</td>
+              <td class="num">{{ s["quantity"] | qty }} {{ s["unit_snapshot"] }}</td>
+              <td class="num">{{ s["line_total_incl_tax"] | inr }}</td>
+              <td class="num"><strong>{{ s["line_profit"] | inr }}</strong></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="subtitle">{{ t("అమ్మకాలు లేవు.", "No sales yet.") }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

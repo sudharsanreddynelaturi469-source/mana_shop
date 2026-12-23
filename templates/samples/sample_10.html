@@ -1,0 +1,27 @@
+<style>
+  .s10-wrap { min-height:calc(100vh - 44px); background:linear-gradient(160deg,#042f2e 0%,#064e3b 50%,#0f172a 100%); color:#fff; font-family:'Noto Sans Telugu',system-ui,sans-serif; padding:34px 18px; display:flex; align-items:center; justify-content:center; }
+  .s10-stage { max-width:680px; width:100%; text-align:center; }
+  .s10-orb { width:116px; height:116px; border-radius:50%; margin:0 auto 18px; background:radial-gradient(circle,#34d399,#059669); border:5px solid rgba(255,255,255,0.28); font-size:46px; display:grid; place-items:center; cursor:pointer; box-shadow:0 0 0 14px rgba(16,185,129,0.16),0 18px 40px rgba(0,0,0,0.35); }
+  .s10-bubble { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:18px; padding:18px 20px; text-align:left; margin-top:18px; backdrop-filter:blur(12px); }
+  .s10-chip { display:inline-block; margin:4px; padding:7px 14px; border-radius:999px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.24); color:#fff; cursor:pointer; font-size:13px; }
+</style>
+<div class="s10-wrap">
+  <div class="s10-stage">
+    <button class="s10-orb" onclick="s10Show('రమేష్ కి ₹5,000 వస్తువులు ఇచ్చారు. ₹2,000 తీసుకున్నారు. ₹3,000 అప్పు. సేవ్ చేయాలా?')">🎤</button>
+    <h1 style="margin:0;font-size:26px;">మన షాప్ — Voice-First Assistant</h1>
+    <p style="opacity:0.86;margin:6px 0 16px;">Speak naturally in Telugu or English. Every entry reads back before saving.</p>
+    <div>
+      <button class="s10-chip" onclick="s10Show('రమేష్ కి ₹5,000 వస్తువులు ఇచ్చారు. ₹2,000 తీసుకున్నారు. ₹3,000 అప్పు. సేవ్ చేయాలా?')">"రమేష్ కి 5000 వస్తువులు, 2000 ఇచ్చాడు"</button>
+      <button class="s10-chip" onclick="s10Show('ఈరోజు మొత్తం అమ్మకాలు ₹18,450. నగదు + PhonePe ₹13,950. లాభం ₹3,420.')">"ఈరోజు అమ్మకాలు &amp; లాభం ఎంత?"</button>
+    </div>
+    <div id="s10card" class="s10-bubble">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:#6ee7b7;font-weight:700;">Safety Confirmation Readback</div>
+      <div id="s10txt" style="font-size:18px;font-weight:700;margin:8px 0 14px;">రమేష్ కి ₹5,000 వస్తువులు ఇచ్చారు. ₹2,000 తీసుకున్నారు. ₹3,000 అప్పు. సేవ్ చేయాలా?</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button style="flex:1;padding:11px;border-radius:10px;border:none;background:#10b981;color:#022c22;font-weight:800;cursor:pointer;" onclick="alert('Saved safely!')">✅ అవును, సేవ్ చేయి (Save)</button>
+        <button style="flex:1;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:transparent;color:#fff;font-weight:700;cursor:pointer;">✖ రద్దు చేయి (Cancel)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>function s10Show(t){ document.getElementById('s10txt').textContent = t; }</script>

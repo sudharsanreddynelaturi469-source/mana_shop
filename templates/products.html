@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ t("వస్తువులు / స్టాక్", "Products & Stock") }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📦 {{ t("వస్తువులు & FIFO స్టాక్", "Products & FIFO Stock") }}</h1>
+    <p class="subtitle">{{ t("కొనుగోలు ధర, GST %, అమ్మకం ధర, ఒక్కో వస్తువు లాభం మరియు పాత vs కొత్త బ్యాచ్‌లు.", "Track purchase cost, GST %, tax-inclusive cost, selling price, profit per item, and old vs new stock batches.") }}</p>
+  </div>
+  <form method="get" action="{{ url_for('products_page') }}" class="search-bar" style="margin-bottom:0;">
+    <input type="text" name="q" value="{{ search }}" data-voice-submit="1" placeholder="{{ t('పేరు లేదా నంబర్ తో వెతకండి', 'Search name or item #') }}" style="width:220px;">
+    <button type="submit" class="btn btn-secondary">🔍 {{ t("వెతుకు", "Search") }}</button>
+  </form>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>➕ {{ t("కొత్త వస్తువు జోడించు", "Add New Product") }}</h2>
+    <form method="post" action="{{ url_for('add_product_route') }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ t("వస్తువు పేరు (English)", "Item Name (English)") }} *</label>
+          <input type="text" name="name" required placeholder="e.g. Sona Masoori Rice">
+        </div>
+        <div class="form-group">
+          <label>{{ t("వస్తువు పేరు (తెలుగు)", "Item Name (Telugu)") }}</label>
+          <input type="text" name="name_te" placeholder="e.g. బియ్యం">
+        </div>
+        <div class="form-group">
+          <label>{{ t("ఐటమ్ నంబర్", "Item Number") }}</label>
+          <input type="text" name="item_number" placeholder="Auto (ITM-001)">
+        </div>
+        <div class="form-group">
+          <label>{{ t("యూనిట్", "Unit") }}</label>
+          <select name="unit">
+            <option value="kg">kg</option>
+            <option value="packet">packet</option>
+            <option value="piece">piece</option>
+            <option value="bag">bag</option>
+            <option value="liter">liter</option>
+            <option value="box">box</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t("అమ్మకం ధర", "Selling Price") }} (₹)</label>
+          <input type="number" step="0.01" min="0" name="selling_price" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("ధరలో GST ఉందా?", "Selling GST Mode") }}</label>
+          <select name="selling_price_is_inclusive">
+            <option value="1">{{ t("అవును (Inclusive)", "Tax Inclusive") }}</option>
+            <option value="0">{{ t("కాదు (Exclusive)", "Tax Exclusive") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>GST %</label>
+          <input type="number" step="0.01" min="0" name="gst_percent" value="0">
+        </div>
+        <div class="form-group">
+          <label>{{ t("తక్కువ స్టాక్ పరిమితి", "Low Stock Alert") }}</label>
+          <input type="number" step="0.01" min="0" name="low_stock_threshold" value="5">
+        </div>
+        <div class="form-group">
+          <label>{{ t("ప్రారంభ స్టాక్", "Initial Stock") }}</label>
+          <input type="number" step="0.01" min="0" name="initial_stock" value="0">
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొనుగోలు ధర (Initial)", "Initial Purchase Price") }} (₹)</label>
+          <input type="number" step="0.01" min="0" name="initial_purchase_price" value="0">
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొనుగోలు ధర GST", "Purchase GST Mode") }}</label>
+          <select name="initial_purchase_is_inclusive">
+            <option value="0">{{ t("కాదు (Excl. Tax)", "Excl. Tax") }}</option>
+            <option value="1">{{ t("అవును (Incl. Tax)", "Incl. Tax") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొనుగోలు తేదీ", "Purchase Date") }}</label>
+          <input type="date" name="purchase_date" value="{{ today }}">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>{{ t("సప్లైయర్ నోట్", "Supplier Note") }}</label>
+        <input type="text" name="supplier_note" placeholder="Optional wholesaler / bill reference">
+      </div>
+      <button type="submit" class="btn" style="margin-top:14px;">💾 {{ t("వస్తువు సేవ్ చేయి", "Save Product") }}</button>
+    </form>
+  </div>
+
+  <div class="card" id="add-stock">
+    <h2>📥 {{ t("కొత్త స్టాక్ బ్యాచ్ జోడించు", "Add Restock Batch (Preserve Old Price)") }}</h2>
+    <p class="subtitle">{{ t("పాత కొనుగోలు ధర భద్రంగా ఉంటుంది; FIFO ద్వారా పాత స్టాక్ ముందుగా అమ్ముడవుతుంది.", "Old purchase batch price is preserved for comparison; FIFO sells older stock first.") }}</p>
+    {% if products %}
+    <form id="restock-form" method="post" action="{{ url_for('add_stock_route', product_id=products[0].id) }}">
+      <input type="hidden" name="next" value="{{ url_for('products_page') }}">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>{{ t("వస్తువు ఎంచుకోండి", "Select Item") }} *</label>
+        <select id="restock-product-select" required>
+          {% for p in products %}
+            <option value="{{ p.id }}" data-gst="{{ p.gst_percent }}" data-sell="{{ p.selling_price }}" data-prev="{{ p.latest_purchase_excl }}">
+              [{{ p.item_number }}] {{ p.name }}{% if p.name_te and lang != 'en' %} ({{ p.name_te }}){% endif %} — Stock: {{ p.remaining_stock | qty }} {{ p.unit }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ t("కొత్త పరిమాణం", "Quantity Purchased") }} *</label>
+          <input type="number" step="0.01" min="0.01" name="quantity" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొనుగోలు తేదీ", "Purchase Date") }} *</label>
+          <input type="date" name="purchase_date" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొత్త కొనుగోలు ధర", "Purchase Price") }} (₹) *</label>
+          <input type="number" step="0.01" min="0" name="purchase_price" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("ధర GST విధానం", "Price Mode") }}</label>
+          <select name="price_is_inclusive">
+            <option value="0">Excl. Tax</option>
+            <option value="1">Incl. Tax</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>GST %</label>
+          <input type="number" step="0.01" min="0" name="gst_percent" placeholder="Same as product">
+        </div>
+        <div class="form-group">
+          <label>{{ t("కొత్త అమ్మకం ధర (ఐచ్ఛికం)", "New Selling Price (Optional)") }}</label>
+          <input type="number" step="0.01" min="0" name="new_selling_price" placeholder="Keep existing">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>{{ t("సప్లైయర్ నోట్", "Supplier / Bill Note") }}</label>
+        <input type="text" name="supplier_note" placeholder="e.g. New wholesale lot">
+      </div>
+      <div id="restock-prev-hint" class="subtitle" style="margin-top:8px;"></div>
+      <button type="submit" class="btn btn-accent" style="margin-top:12px;">📦 {{ t("కొత్త బ్యాచ్ సేవ్ చేయి", "Add Stock Batch") }}</button>
+    </form>
+    {% else %}
+      <p class="subtitle">{{ t("దయచేసి ముందు ఒక వస్తువును జోడించండి.", "Please add a product on the left first.") }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t("వస్తువుల జాబితా", "Product Inventory") }} ({{ products | length }})</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{{ t("వస్తువు", "Product") }}</th>
+          <th class="num">{{ t("కొనుగోలు (Excl)", "Purchase (Excl)") }}</th>
+          <th class="num">GST %</th>
+          <th class="num">{{ t("కొనుగోలు (Incl)", "Purchase (Incl)") }}</th>
+          <th class="num">{{ t("అమ్మకం ధర", "Sell Price") }}</th>
+          <th class="num">{{ t("ఒకదాని లాభం", "Profit/Unit") }}</th>
+          <th class="num">{{ t("కొన్నది", "Purchased") }}</th>
+          <th class="num">{{ t("అమ్మింది", "Sold") }}</th>
+          <th class="num">{{ t("మిగిలిన స్టాక్", "Remaining") }}</th>
+          <th>{{ t("పాత vs కొత్త ధర", "Old vs New") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td><span class="serial-pill">{{ p["item_number"] }}</span></td>
+            <td>
+              <a href="{{ url_for('product_detail', product_id=p['id']) }}"><strong>{{ dn(p["name"], p["name_te"]) }}</strong></a>
+              {% if p["is_low_stock"] %}<span class="badge badge-amber">{{ t("తక్కువ", "Low") }}</span>{% endif %}
+            </td>
+            <td class="num">{{ p["latest_purchase_excl"] | inr }}</td>
+            <td class="num">{{ p["gst_percent"] | qty }}%</td>
+            <td class="num">{{ p["latest_purchase_incl"] | inr }}</td>
+            <td class="num">{{ p["selling_incl"] | inr }}</td>
+            <td class="num"><strong>{{ p["profit_per_item"] | inr }}</strong></td>
+            <td class="num">{{ p["total_purchased"] | qty }} {{ p["unit"] }}</td>
+            <td class="num">{{ p["total_sold"] | qty }} {{ p["unit"] }}</td>
+            <td class="num">
+              <span class="badge {% if p['remaining_stock'] <= 0 %}badge-red{% elif p['is_low_stock'] %}badge-amber{% else %}badge-green{% endif %}">
+                {{ p["remaining_stock"] | qty }} {{ p["unit"] }}
+              </span>
+            </td>
+            <td>
+              {% if p["previous_purchase_excl"] is not none %}
+                {{ p["previous_purchase_excl"] | inr }} → {{ p["latest_purchase_excl"] | inr }}
+              {% else %}
+                <span class="subtitle">-</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="11" class="subtitle">{{ t("వస్తువులు లేవు.", "No products found.") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const sel = document.getElementById("restock-product-select");
+  const form = document.getElementById("restock-form");
+  const hint = document.getElementById("restock-prev-hint");
+  if (!sel || !form) return;
+  function syncAction() {
+    const pid = sel.value;
+    form.action = "/products/" + pid + "/stock";
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && hint) {
+      hint.textContent = "Previous latest cost (excl. tax): ₹" + (opt.dataset.prev || "0") + " | Current GST: " + (opt.dataset.gst || "0") + "% | Selling: ₹" + (opt.dataset.sell || "0");
+    }
+  }
+  sel.addEventListener("change", syncAction);
+  syncAction();
+})();
+</script>
+{% endblock %}

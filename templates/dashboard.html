@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}{{ t("ఈరోజు రిపోర్ట్", "Today's Report") }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+
+<section class="voice-hero">
+  <div class="voice-hero-top">
+    <button type="button" class="mic-big-btn" data-mic-btn aria-label="Voice Assistant">
+      🎤
+    </button>
+    <div style="flex:1; min-width:240px;">
+      <h1 style="margin:0; font-size:1.4rem; font-weight:800;">{{ t("మన షాప్ – వాయిస్ అసిస్టెంట్", "Mana Shop – Voice Assistant") }}</h1>
+      <p id="voice-status" style="margin:5px 0 0; opacity:0.94; font-size:0.96rem;">
+        {{ t("మైక్ బటన్ నొక్కి తెలుగులో మాట్లాడండి", "Tap the mic and speak naturally in English or Telugu") }}
+      </p>
+    </div>
+    <div>
+      <select id="voice-lang-select" class="topbar-select">
+        <option value="te-IN" {% if lang != 'en' %}selected{% endif %}>తెలుగు (te-IN)</option>
+        <option value="en-IN" {% if lang == 'en' %}selected{% endif %}>English / Mixed (en-IN)</option>
+      </select>
+    </div>
+  </div>
+
+  <form id="voice-text-form" class="voice-text-row">
+    <input id="voice-text-input" type="text"
+           placeholder="{{ t('ఇక్కడ మాట్లాడండి లేదా టైప్ చేయండి... ఉదా: రమేష్ కి 2000 రూపాయల వస్తువులు ఇచ్చాను', 'Speak or type a command... e.g. Given 2000 goods to Ramesh') }}" />
+    <button type="submit" class="btn btn-accent">{{ t("పంపు", "Run") }}</button>
+  </form>
+
+  <div class="voice-chips">
+    {% if lang == 'en' %}
+      <button type="button" class="voice-chip" data-voice-chip="How much sales today?">How much sales today?</button>
+      <button type="button" class="voice-chip" data-voice-chip="How much profit today?">How much profit today?</button>
+      <button type="button" class="voice-chip" data-voice-chip="Add customer Raju village Gurazala">Add customer Raju</button>
+      <button type="button" class="voice-chip" data-voice-chip="Show village credit">Show village credit</button>
+    {% else %}
+      <button type="button" class="voice-chip" data-voice-chip="ఈరోజు ఎంత అమ్మకాలు జరిగాయి?">ఈరోజు ఎంత అమ్మకాలు జరిగాయి?</button>
+      <button type="button" class="voice-chip" data-voice-chip="ఈరోజు మొత్తం లాభం ఎంత?">ఈరోజు మొత్తం లాభం ఎంత?</button>
+      <button type="button" class="voice-chip" data-voice-chip="కొత్త కస్టమర్ రాజు గ్రామం గురజాల">కొత్త కస్టమర్ చేర్చు</button>
+      <button type="button" class="voice-chip" data-voice-chip="గురజాల గ్రామంలో అప్పులు ఉన్న వాళ్ళని చూపించు.">గ్రామం అప్పులు చూపించు</button>
+    {% endif %}
+  </div>
+</section>
+
+<div class="quick-actions">
+  <a class="action-tile" href="{{ url_for('sales_page') }}">
+    <span class="action-icon">🧾</span>
+    <span>{{ t("కొత్త అమ్మకం", "New Sale") }}</span>
+  </a>
+  <a class="action-tile" href="{{ url_for('customers_page') }}">
+    <span class="action-icon">📒</span>
+    <span>{{ t("అప్పుల ఖాతా", "Appu & Customers") }}</span>
+  </a>
+  <a class="action-tile" href="{{ url_for('villages_page') }}">
+    <span class="action-icon">🏘️</span>
+    <span>{{ t("గ్రామాల వారీగా", "Villages") }}</span>
+  </a>
+  <a class="action-tile" href="{{ url_for('products_page') }}#add-stock">
+    <span class="action-icon">📦</span>
+    <span>{{ t("కొత్త స్టాక్", "Add Stock") }}</span>
+  </a>
+  <a class="action-tile" href="{{ url_for('reports_page') }}">
+    <span class="action-icon">📊</span>
+    <span>{{ t("లాభం రిపోర్ట్", "Profit Reports") }}</span>
+  </a>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>{{ t("ఈరోజు షాప్ రిపోర్ట్", "Today's Shop Report") }} ({{ daily.date | dmy }})</h1>
+    <p class="subtitle">{{ t("మొత్తం కస్టమర్ల బాకీ", "Total pending customer credit across shop") }}: <strong>{{ total_pending_all | inr }}</strong></p>
+  </div>
+  <form method="get" action="{{ url_for('dashboard') }}" style="display:flex; gap:8px; align-items:center;">
+    <input type="date" name="date" value="{{ daily.date }}" style="width:auto;">
+    <button type="submit" class="btn btn-secondary btn-sm">{{ t("చూడు", "View Date") }}</button>
+  </form>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card info">
+    <div class="kpi-label">{{ t("మొత్తం అమ్మకాలు", "Total Sales") }}</div>
+    <div class="kpi-value">{{ daily.total_sales | inr }}</div>
+    <div class="kpi-sub">{{ daily.bill_count }} {{ t("బిల్లులు", "bills recorded") }}</div>
+  </div>
+  <div class="kpi-card success">
+    <div class="kpi-label">{{ t("వచ్చిన మొత్తం (నగదు + PhonePe)", "Money Received (Cash + PhonePe)") }}</div>
+    <div class="kpi-value">{{ daily.cash_received | inr }}</div>
+    <div class="kpi-sub">💵 {{ t("నగదు", "Cash") }}: {{ daily.cash_only_received | inr }} · 📱 PhonePe/UPI: {{ daily.upi_only_received | inr }}</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label">{{ t("కొత్త అప్పు", "New Credit Given") }}</div>
+    <div class="kpi-value">{{ daily.new_credit | inr }}</div>
+    <div class="kpi-sub">{{ daily.credit_sales_today | length }} {{ t("అప్పు బిల్లులు", "credit bills today") }}</div>
+  </div>
+  <div class="kpi-card success">
+    <div class="kpi-label">{{ t("ఈరోజు లాభం", "Today's Profit") }}</div>
+    <div class="kpi-value">{{ daily.total_profit | inr }}</div>
+    <div class="kpi-sub">Output GST: {{ daily.output_gst | inr }} · FIFO Cost GST: {{ daily.input_gst | inr }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>{{ t("ఈరోజు అమ్మిన వస్తువులు & లాభం", "Items Sold Today & Profit") }}</h2>
+    {% if daily.items_sold %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t("వస్తువు", "Item") }}</th>
+            <th class="num">{{ t("పరిమాణం", "Qty Sold") }}</th>
+            <th class="num">{{ t("అమ్మకం", "Sales") }}</th>
+            <th class="num">{{ t("కొనుగోలు ఖర్చు", "FIFO Cost") }}</th>
+            <th class="num">{{ t("లాభం", "Profit") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in daily.items_sold %}
+          <tr>
+            <td><strong>{{ it.product_name }}</strong></td>
+            <td class="num">{{ it.qty_sold | qty }} {{ it.unit }}</td>
+            <td class="num">{{ it.sales_incl_tax | inr }}</td>
+            <td class="num">{{ it.cost_excl_tax | inr }}</td>
+            <td class="num"><strong>{{ it.profit | inr }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="subtitle">{{ t("ఈ తేదీన వస్తువుల అమ్మకాలు ఇంకా నమోదు కాలేదు.", "No itemized sales recorded for this date.") }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>{{ t("ఈరోజు అప్పు & వసూళ్లు", "Credit Given & Collected Today") }}</h2>
+    <h3 style="font-size:0.98rem; margin-bottom:8px;">{{ t("అప్పుకు ఇచ్చిన బిల్లులు", "Credit Given Today") }}</h3>
+    {% if daily.credit_sales_today %}
+    <div class="table-wrap" style="margin-bottom:16px;">
+      <table>
+        <thead>
+          <tr><th>{{ t("కస్టమర్", "Customer") }}</th><th>{{ t("బిల్", "Bill") }}</th><th class="num">{{ t("కట్టినది", "Paid") }}</th><th class="num">{{ t("కొత్త అప్పు", "New Credit") }}</th></tr>
+        </thead>
+        <tbody>
+          {% for cs in daily.credit_sales_today %}
+          <tr>
+            <td>
+              <a href="{{ url_for('customer_detail', customer_id=cs.customer_id) }}">
+                <span class="serial-pill">#{{ cs.serial_number }}</span> {{ cs.customer_name }}
+              </a>
+              <div class="subtitle" style="font-size:0.78rem;">{{ cs.village }}</div>
+            </td>
+            <td><a href="{{ url_for('bill_detail', sale_id=cs.id) }}" class="serial-pill">{{ cs.bill_number }}</a></td>
+            <td class="num">{{ cs.paid_amount | inr }}</td>
+            <td class="num"><span class="badge badge-amber">{{ cs.credit_amount | inr }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="subtitle" style="margin-bottom:14px;">{{ t("ఈరోజు కొత్త అప్పు నమోదు కాలేదు.", "No new credit given on this date.") }}</p>
+    {% endif %}
+
+    <h3 style="font-size:0.98rem; margin-bottom:8px;">{{ t("పాత అప్పు వసూళ్లు", "Old Credit Collected Today") }}</h3>
+    {% if daily.payments_today %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{{ t("కస్టమర్", "Customer") }}</th><th>{{ t("విధానం", "Mode") }}</th><th class="num">{{ t("వసూలు", "Paid") }}</th></tr>
+        </thead>
+        <tbody>
+          {% for p in daily.payments_today %}
+          <tr>
+            <td>
+              <a href="{{ url_for('customer_detail', customer_id=p.customer_id) }}">
+                <span class="serial-pill">#{{ p.serial_number }}</span> {{ p.customer_name }}
+              </a>
+              <div class="subtitle" style="font-size:0.78rem;">{{ p.village }}</div>
+            </td>
+            <td>{{ p.payment_mode }}</td>
+            <td class="num"><span class="badge badge-green">{{ p.display_amount | inr }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="subtitle">{{ t("ఈరోజు పాత అప్పు వసూళ్లు లేవు.", "No old credit payments collected on this date.") }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>{{ t("మిగిలిన సరుకు", "Remaining Stock Overview") }}</h2>
+    <a href="{{ url_for('products_page') }}" class="btn btn-secondary btn-sm">{{ t("అన్ని వస్తువులు చూడండి", "View All Stock") }}</a>
+  </div>
+  {% if products %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{{ t("వస్తువు", "Item") }}</th>
+          <th class="num">{{ t("మిగిలిన స్టాక్", "Remaining") }}</th>
+          <th class="num">{{ t("FIFO ఖర్చు", "FIFO Cost") }}</th>
+          <th class="num">{{ t("అమ్మకం ధర", "Selling Price") }}</th>
+          <th class="num">{{ t("ఒక్కో లాభం", "Profit / Item") }}</th>
+          <th>{{ t("స్థితి", "Status") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products[:12] %}
+        <tr>
+          <td><span class="serial-pill">{{ p.item_number }}</span></td>
+          <td>
+            <a href="{{ url_for('product_detail', product_id=p.id) }}"><strong>{{ p.name }}</strong></a>
+            {% if p.name_te and lang != 'en' %}<div class="subtitle" style="font-size:0.8rem;">{{ p.name_te }}</div>{% endif %}
+          </td>
+          <td class="num"><strong>{{ p.remaining_stock | qty }} {{ p.unit }}</strong></td>
+          <td class="num">{{ p.fifo_cost_excl | inr }}</td>
+          <td class="num">{{ p.selling_price | inr }}</td>
+          <td class="num">{{ p.profit_per_item | inr }}</td>
+          <td>
+            {% if p.remaining_stock <= 0 %}
+              <span class="badge badge-red">{{ t("అయిపోయింది", "Out of Stock") }}</span>
+            {% elif p.is_low_stock %}
+              <span class="badge badge-amber">{{ t("తక్కువ స్టాక్", "Low Stock") }}</span>
+            {% else %}
+              <span class="badge badge-green">{{ t("అందుబాటులో ఉంది", "Available") }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="subtitle">{{ t("ఇంకా వస్తువులు ఏవీ జోడించలేదు.", "No products added yet.") }} <a href="{{ url_for('products_page') }}">{{ t("కొత్త వస్తువు జోడించండి", "Add your first product") }}</a></p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t("లాగిన్", "Login") }} - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="card" style="padding:28px;">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div class="login-avatar">🏪</div>
+      <h1 style="margin:0 0 4px; font-size:1.65rem;">{{ shop['shop_name'] or "Mana Shop" }}</h1>
+      <p class="subtitle">ప్రైవేట్ కుటుంబ ఖాతా · Private Family Login Only</p>
+    </div>
+
+    <form method="post" action="{{ url_for('login') }}">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="username">యూజర్ పేరు / Username</label>
+        <input id="username" name="username" type="text" required autofocus autocomplete="username">
+      </div>
+      <div class="form-group" style="margin-bottom:18px;">
+        <label for="password">పాస్‌వర్డ్ / Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn" style="width:100%;">🔓 లోపలికి వెళ్ళండి / Sign In</button>
+    </form>
+
+    <p class="subtitle" style="margin-top:16px; text-align:center; font-size:0.84rem;">
+      No public registration. Only authorized family accounts created by the Shop Admin can sign in.
+    </p>
+  </div>
+</div>
+{% endblock %}

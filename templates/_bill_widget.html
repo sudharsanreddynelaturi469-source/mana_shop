@@ -1,0 +1,115 @@
+<div class="bill-widget">
+  <input type="hidden" name="items_json" value="[]">
+  <input type="hidden" name="custom_items_json" value="[]">
+
+  {% if products %}
+  <div style="margin-bottom:10px;">
+    <strong style="font-size:0.94rem;">📦 {{ t("స్టాక్ నుండి వస్తువు చేర్చండి", "Pick from Stock Items") }}</strong>
+    <div class="form-grid" style="align-items:end; margin-top:6px;">
+      <div class="form-group">
+        <label>{{ t("వస్తువు", "Product") }}</label>
+        <select data-bill-product data-voice-pick="products">
+          {% for p in products %}
+            <option value="{{ p.id }}"
+                    data-name="{{ p.name }}"
+                    data-unit="{{ p.unit }}"
+                    data-price="{{ p.selling_price }}"
+                    data-stock="{{ p.remaining_stock }}"
+                    data-gst="{{ p.gst_percent }}"
+                    data-incl="{{ p.selling_price_is_inclusive }}">
+              {{ p.name }}{% if p.name_te and lang != 'en' %} ({{ p.name_te }}){% endif %} — ₹{{ p.selling_price }}/{{ p.unit }} [Stock: {{ p.remaining_stock | qty }}]
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{ t("పరిమాణం", "Qty") }}</label>
+        <input type="number" step="0.01" min="0.01" data-bill-qty value="1">
+      </div>
+      <div class="form-group">
+        <label>{{ t("ధర", "Price") }} (₹)</label>
+        <input type="number" step="0.01" min="0" data-bill-price>
+      </div>
+      <div class="form-group">
+        <button type="button" data-bill-add-inv class="btn btn-accent">➕ {{ t("చేర్చు", "Add Item") }}</button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="margin-bottom:10px;">
+    <strong style="font-size:0.94rem;">✍️ {{ t("వస్తువు పేరు నేరుగా రాయండి (1 లేదా అంతకంటే ఎక్కువ)", "Write Item Name Directly (1 or multiple items)") }}</strong>
+    <div class="form-grid" style="align-items:end; margin-top:6px;">
+      <div class="form-group">
+        <label>{{ t("వస్తువు పేరు", "Item Name") }}</label>
+        <input type="text" data-bill-cname placeholder="e.g. Rice / Sugar / Soap">
+      </div>
+      <div class="form-group">
+        <label>{{ t("పరిమాణం", "Qty") }}</label>
+        <input type="number" step="0.01" min="0.01" data-bill-cqty value="1">
+      </div>
+      <div class="form-group">
+        <label>{{ t("యూనిట్", "Unit") }}</label>
+        <select data-bill-cunit>
+          <option value="piece">piece</option>
+          <option value="kg">kg</option>
+          <option value="packet">packet</option>
+          <option value="bag">bag</option>
+          <option value="liter">liter</option>
+          <option value="box">box</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{ t("ఒక్కో ధర", "Unit Price") }} (₹)</label>
+        <input type="number" step="0.01" min="0" data-bill-cprice placeholder="e.g. 60">
+      </div>
+      <div class="form-group">
+        <button type="button" data-bill-add-custom class="btn btn-secondary">➕ {{ t("వస్తువు రాయి", "Add Written Item") }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin:10px 0;">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("వస్తువు", "Item") }}</th>
+          <th class="num">{{ t("పరిమాణం", "Qty") }}</th>
+          <th class="num">{{ t("ధర", "Price") }}</th>
+          <th class="num">{{ t("మొత్తం", "Line Total") }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody data-bill-tbody>
+        <tr><td colspan="5" class="subtitle">{{ t("వస్తువులను పైన చేర్చండి.", "Add items above.") }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+    <button type="button" data-pay-preset="cash" class="btn btn-sm">💵 {{ t("పూర్తి నగదు", "Full Cash") }}</button>
+    <button type="button" data-pay-preset="upi" class="btn btn-sm btn-secondary">📱 {{ t("పూర్తి PhonePe / UPI", "Full PhonePe / UPI") }}</button>
+    <button type="button" data-pay-preset="credit" class="btn btn-sm btn-accent">📒 {{ t("పూర్తి అప్పు (₹0)", "Full Appu / Credit (₹0)") }}</button>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label>{{ t("బిల్ మొత్తం", "Total Bill") }} (₹)</label>
+      <input type="text" data-bill-total value="₹0.00" readonly style="font-weight:800;">
+    </div>
+    <div class="form-group">
+      <label>💵 {{ t("నగదు ఇచ్చినది", "Cash Paid") }} (₹)</label>
+      <input type="number" step="0.01" min="0" name="cash_paid" value="0">
+    </div>
+    <div class="form-group">
+      <label>📱 {{ t("PhonePe / UPI ఇచ్చినది", "PhonePe / UPI Paid") }} (₹)</label>
+      <input type="number" step="0.01" min="0" name="upi_paid" value="0">
+    </div>
+    <div class="form-group">
+      <label>{{ t("గమనిక", "Notes") }}</label>
+      <input type="text" name="notes" placeholder="{{ t('ఐచ్ఛిక గమనిక', 'Optional note') }}">
+    </div>
+  </div>
+
+  <div data-bill-preview class="credit-preview" style="display:none;"></div>
+</div>

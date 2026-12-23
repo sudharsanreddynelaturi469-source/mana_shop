@@ -1,0 +1,47 @@
+<style>
+  .s4-wrap { min-height:calc(100vh - 44px); background:#0f172a; color:#e2e8f0; font-family:'Inter',system-ui,sans-serif; padding:26px 20px; }
+  .s4-box { max-width:1160px; margin:0 auto; }
+  .s4-card { background:#1e293b; border:1px solid #334155; border-radius:16px; padding:20px; margin-bottom:18px; }
+  .s4-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:18px; }
+  .s4-kpi { background:#1e293b; border:1px solid #334155; border-left:4px solid #10b981; border-radius:14px; padding:16px; }
+  .s4-kpi small { color:#94a3b8; font-weight:700; text-transform:uppercase; font-size:11px; }
+  .s4-kpi strong { display:block; font-size:26px; margin-top:6px; color:#fff; }
+  .s4-timeline { border-left:2px solid #334155; padding-left:18px; margin-left:8px; display:flex; flex-direction:column; gap:14px; }
+  .s4-tl-item { position:relative; background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px 14px; }
+  .s4-tl-item::before { content:""; position:absolute; left:-25px; top:16px; width:10px; height:10px; border-radius:50%; background:#10b981; border:2px solid #0f172a; }
+</style>
+<div class="s4-wrap">
+  <div class="s4-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+      <div>
+        <span style="background:#064e3b;color:#6ee7b7;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">EXECUTIVE DARK KHATA</span>
+        <h1 style="margin:8px 0 2px;font-size:24px;color:#fff;">{{ shop.shop_name or "Mana Shop" }} — Executive Ledger</h1>
+        <span style="color:#94a3b8;font-size:13px;">Owner: {{ shop.owner_name or "Shop Owner" }} · High-contrast low-glare evening theme</span>
+      </div>
+      <button style="background:#10b981;color:#022c22;border:none;border-radius:10px;padding:10px 18px;font-weight:800;cursor:pointer;">+ Record Payment</button>
+    </div>
+    <div class="s4-kpis">
+      <div class="s4-kpi"><small>Monthly Revenue</small><strong>₹2,84,500</strong></div>
+      <div class="s4-kpi" style="border-left-color:#38bdf8;"><small>Monthly FIFO Profit</small><strong style="color:#38bdf8;">₹51,240</strong></div>
+      <div class="s4-kpi" style="border-left-color:#f59e0b;"><small>Total Appu Receivable</small><strong style="color:#fbbf24;">₹28,900</strong></div>
+      <div class="s4-kpi" style="border-left-color:#a78bfa;"><small>Unsold Inventory Value</small><strong>₹1,92,000</strong></div>
+    </div>
+    <div class="s4-card">
+      <h3 style="margin:0 0 14px;color:#fff;">Customer #001 · Ramesh (Gurazala) — Bill MS-20261210-001 Timeline</h3>
+      <div class="s4-timeline">
+        <div class="s4-tl-item">
+          <div style="display:flex;justify-content:space-between;"><strong>10 Dec · Items Taken (Rice 4 Bags + Oil 10L)</strong><strong style="color:#fbbf24;">Bill: ₹5,000</strong></div>
+          <div style="color:#94a3b8;font-size:13px;">Paid on day: ₹2,000 (Cash ₹1,500 + PhonePe ₹500) · Remaining: ₹3,000</div>
+        </div>
+        <div class="s4-tl-item">
+          <div style="display:flex;justify-content:space-between;"><strong>15 Dec · Partial Payment Returned</strong><strong style="color:#34d399;">- ₹1,200</strong></div>
+          <div style="color:#94a3b8;font-size:13px;">Cash ₹700 + PhonePe ₹500 · Remaining after visit: ₹1,800</div>
+        </div>
+        <div class="s4-tl-item">
+          <div style="display:flex;justify-content:space-between;"><strong>22 Dec · Final Settlement</strong><strong style="color:#34d399;">- ₹1,800</strong></div>
+          <div style="color:#94a3b8;font-size:13px;">PhonePe ₹1,800 · Remaining Balance: ₹0 (Settled)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

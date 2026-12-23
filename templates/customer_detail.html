@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }} (#{{ customer.serial_number }}) - {{ shop['shop_name'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>
+      <span class="serial-pill">#{{ customer.serial_number }}</span>
+      {{ customer.name }}
+      {% if customer.name_te and lang != 'en' %}({{ customer.name_te }}){% endif %}
+    </h1>
+    <p class="subtitle">
+      {% if customer.care_of %}{{ customer.care_of }} · {% endif %}
+      📍 {{ customer.village }}
+      {% if customer.mobile %} · 📞 {{ customer.mobile }}{% endif %}
+      {% if customer.address %} · 🏠 {{ customer.address }}{% endif %}
+    </p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <a href="{{ url_for('villages_page', village=customer.village) }}" class="btn btn-secondary">🏘️ {{ customer.village }}</a>
+    <a href="{{ url_for('customers_page') }}" class="btn btn-secondary">← {{ t("కస్టమర్లు", "All Customers") }}</a>
+    <div class="dots-menu no-print">
+      <button type="button" class="dots-trigger" data-dots-btn aria-label="Customer options" title="{{ t('ఎంపికలు', 'Options') }}">⋮</button>
+      <div class="dots-dropdown">
+        <button type="button" class="dots-item" onclick="document.querySelectorAll('.dots-menu.open').forEach(function(m){m.classList.remove('open');});var el=document.getElementById('edit-customer-card');el.style.display=el.style.display==='none'?'block':'none';">
+          ✏️ {{ t("కస్టమర్ వివరాలు మార్చు", "Edit Customer Details") }}
+        </button>
+        <form method="post" action="{{ url_for('delete_customer_route', customer_id=customer.id) }}" style="margin:0;"
+              onsubmit="return confirm('Delete {{ customer.name }}? You can restore within 30 days in Settings.');">
+          <input type="hidden" name="next" value="{{ url_for('customers_page') }}">
+          <button type="submit" class="dots-item dots-item-danger">🗑️ {{ t("కస్టమర్‌ను తొలగించు", "Delete Customer") }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card no-print" id="edit-customer-card" style="display:none;">
+  <h2>✏️ {{ t("కస్టమర్ వివరాలు మార్చండి", "Edit Customer Details") }}</h2>
+  <form method="post" action="{{ url_for('edit_customer_route', customer_id=customer.id) }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>{{ t("పేరు", "Customer Name") }} *</label>
+        <input type="text" name="name" value="{{ customer.name }}" required>
+      </div>
+      <div class="form-group">
+        <label>{{ t("తెలుగు పేరు", "Telugu Name") }}</label>
+        <input type="text" name="name_te" value="{{ customer.name_te }}">
+      </div>
+      <div class="form-group">
+        <label>{{ t("తండ్రి / సంరక్షకుడు", "Father / Care of") }}</label>
+        <input type="text" name="care_of" value="{{ customer.care_of }}">
+      </div>
+      <div class="form-group">
+        <label>{{ t("గ్రామం", "Village") }} *</label>
+        <input type="text" name="village" value="{{ customer.village }}" required>
+      </div>
+      <div class="form-group">
+        <label>{{ t("మొబైల్ నంబర్", "Mobile Number") }}</label>
+        <input type="tel" name="mobile" value="{{ customer.mobile }}">
+      </div>
+      <div class="form-group">
+        <label>{{ t("చిరునామా", "Address") }}</label>
+        <input type="text" name="address" value="{{ customer.address }}">
+      </div>
+    </div>
+    <button type="submit" class="btn" style="margin-top:12px;">💾 {{ t("వివరాలు సేవ్ చేయి", "Save Customer Changes") }}</button>
+  </form>
+</div>
+
+<div class="owner-banner">
+  <div>
+    <strong>🏪 {{ shop['shop_name'] or "Mana Shop" }}</strong>
+    {% if shop['owner_name'] %} · 👤 {{ t("షాప్ యజమాని", "Shop Owner") }}: <strong>{{ shop['owner_name'] }}</strong>{% endif %}
+    {% if shop['owner_phone'] %} · 📞 {{ shop['owner_phone'] }}{% endif %}
+    {% if shop['shop_address'] %} · 📍 {{ shop['shop_address'] }}{% endif %}
+  </div>
+  <a href="{{ url_for('admin_page') }}#shop-owner" class="btn btn-secondary btn-sm no-print">✏️ {{ t("యజమాని వివరాలు", "Owner Info") }}</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card info">
+    <div class="kpi-label">{{ t("మొత్తం కొనుగోళ్లు", "Total Purchases") }}</div>
+    <div class="kpi-value">{{ customer.total_purchases | inr }}</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label">{{ t("మొత్తం అప్పు", "Total Credit Given") }}</div>
+    <div class="kpi-value">{{ customer.total_credit_given | inr }}</div>
+  </div>
+  <div class="kpi-card success">
+    <div class="kpi-label">{{ t("చెల్లించిన మొత్తం", "Total Paid") }}</div>
+    <div class="kpi-value">{{ customer.total_paid | inr }}</div>
+  </div>
+  <div class="kpi-card {% if customer.pending_balance > 0 %}danger{% else %}success{% endif %}">
+    <div class="kpi-label">{{ t("ప్రస్తుత బాకీ", "Current Pending Credit") }}</div>
+    <div class="kpi-value">{{ customer.pending_balance | inr }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🛒 {{ t("వస్తువులు ఇవ్వండి / కొత్త బిల్", "Give Items / New Bill to") }} {{ customer.name }}</h2>
+  <p class="subtitle">{{ t("1 లేదా అనేక వస్తువులు చేర్చండి. నగదు, PhonePe/UPI, లేదా కొంత నగదు/PhonePe ఇచ్చి మిగిలినది అప్పుగా నమోదు చేయండి.", "Add 1 or multiple items. Pay by Cash, PhonePe/UPI, split Cash + PhonePe, full Appu, or partial payment + remaining Appu.") }}</p>
+  <form id="customer-sell-form" method="post" action="{{ url_for('customer_sell_route', customer_id=customer.id) }}">
+    <input type="hidden" name="sale_mode" value="itemized">
+    {% include "_bill_widget.html" %}
+    <button type="submit" class="btn" style="margin-top:14px;">✅ {{ t("వస్తువులు & బిల్ సేవ్ చేయి", "Save Items & Update Customer Account") }}</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>🧾 {{ t("ఈ కస్టమర్ బిల్లులు, తేదీలు & బాకీ వివరాలు", "Customer Bills, Dates Taken & Payment Status") }}</h2>
+    <span class="subtitle">{{ t("బిల్లు చూపించి కస్టమర్ దగ్గర డబ్బులు తీసుకోవడానికి 'Show Bill / Pay' నొక్కండి.", "Click 'Show Bill / Pay' on any bill to view full items & collect partial/remaining payment.") }}</span>
+  </div>
+  {% if customer_sales %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("బిల్ #", "Bill #") }}</th>
+          <th>{{ t("వస్తువులు తీసుకున్న తేదీ", "Date Taken") }}</th>
+          <th>{{ t("తీసుకున్న వస్తువులు", "Items Taken") }}</th>
+          <th class="num">{{ t("బిల్ మొత్తం", "Bill Total") }}</th>
+          <th class="num">{{ t("ఆ రోజు కట్టినది", "Paid That Day") }}</th>
+          <th class="num">{{ t("ఆ రోజు మిగిలినది", "Appu That Day") }}</th>
+          <th>{{ t("తరువాత కట్టిన తేదీలు", "Later Payments (With Date)") }}</th>
+          <th class="num">{{ t("ఇప్పుడు మిగిలిన బాకీ", "Remaining Now") }}</th>
+          <th>{{ t("చర్య", "Action") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in customer_sales %}
+        <tr>
+          <td><a href="{{ url_for('bill_detail', sale_id=s.id) }}" class="serial-pill">{{ s.bill_number }}</a></td>
+          <td>{{ s.sale_datetime | dmy_dt }}</td>
+          <td>
+            {% if s.items_list %}
+              {% for it in s.items_list %}
+                <div>{{ it.name }} × {{ it.quantity | qty }} {{ it.unit }} ({{ it.line_total | inr }})</div>
+              {% endfor %}
+            {% else %}
+              <span class="subtitle">{{ s.notes or t("త్వరిత బిల్", "Quick amount bill") }}</span>
+            {% endif %}
+          </td>
+          <td class="num"><strong>{{ s.total_amount | inr }}</strong></td>
+          <td class="num">
+            {{ s.paid_amount | inr }}
+            <div class="subtitle" style="font-size:0.75rem;">💵 {{ s.cash_paid | inr }} · 📱 {{ s.upi_paid | inr }}</div>
+          </td>
+          <td class="num">{{ s.credit_amount | inr }}</td>
+          <td>
+            {% if s.bill_later_payments %}
+              {% for lp in s.bill_later_payments %}
+                <div style="font-size:0.84rem;">
+                  <span class="badge badge-green">{{ lp.amount | inr }}</span> on {{ lp.entry_date | dmy }}
+                </div>
+              {% endfor %}
+            {% else %}
+              <span class="subtitle">-</span>
+            {% endif %}
+          </td>
+          <td class="num">
+            {% if s.bill_remaining > 0 %}
+              <span class="badge badge-red">{{ s.bill_remaining | inr }}</span>
+            {% else %}
+              <span class="badge badge-green">₹0</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('bill_detail', sale_id=s.id) }}" class="btn btn-sm {% if s.bill_remaining > 0 %}btn-accent{% else %}btn-secondary{% endif %}">
+              🧾 {{ t("బిల్లు చూడు / కట్టు", "Show Bill / Pay") }}
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="subtitle">{{ t("ఈ కస్టమర్‌కు ఇంకా బిల్లులు లేవు.", "No bills recorded for this customer yet.") }}</p>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>💵 {{ t("సాధారణ అప్పు చెల్లింపు (మొత్తం ఖాతాకు)", "Record General Credit Payment (Cash / PhonePe)") }}</h2>
+    <form method="post" action="{{ url_for('customer_pay_route', customer_id=customer.id) }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>💵 {{ t("నగదు ఇచ్చినది", "Cash Received") }} (₹)</label>
+          <input type="number" step="0.01" min="0" name="cash_amount" value="0">
+        </div>
+        <div class="form-group">
+          <label>📱 {{ t("PhonePe / UPI ఇచ్చినది", "PhonePe / UPI Received") }} (₹)</label>
+          <input type="number" step="0.01" min="0" name="upi_amount" value="0">
+        </div>
+        <div class="form-group">
+          <label>{{ t("తేదీ", "Payment Date") }} *</label>
+          <input type="date" name="payment_date" value="{{ today }}" required>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>{{ t("గమనిక", "Note") }}</label>
+        <input type="text" name="note" placeholder="e.g. Later partial payment">
+      </div>
+      <button type="submit" class="btn" style="margin-top:12px;">✅ {{ t("పేమెంట్ సేవ్ చేయి", "Record Payment") }}</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>📝 {{ t("సర్దుబాటు (ఆడిట్ సేఫ్)", "Recorded Adjustment (Audit Safe)") }}</h2>
+    <p class="subtitle">{{ t("పాత అప్పు వివరాలు ఎప్పటికీ తొలగించబడవు. తప్పులు సరిదిద్దడానికి కారణంతో సర్దుబాటు చేయండి.", "Previous credit transactions are never deleted. Use a recorded adjustment with a reason to fix mistakes.") }}</p>
+    <form method="post" action="{{ url_for('customer_adjust_route', customer_id=customer.id) }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ t("సర్దుబాటు రకం", "Adjustment Type") }}</label>
+          <select name="direction">
+            <option value="reduce">{{ t("అప్పు తగ్గించు (-)", "Reduce Pending (-)") }}</option>
+            <option value="increase">{{ t("అప్పు పెంచు (+)", "Increase Pending (+)") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t("మొత్తం", "Amount") }} (₹) *</label>
+          <input type="number" step="0.01" min="0.01" name="amount" required>
+        </div>
+        <div class="form-group">
+          <label>{{ t("తేదీ", "Date") }} *</label>
+          <input type="date" name="adjustment_date" value="{{ today }}" required>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>{{ t("కారణం (తప్పనిసరి)", "Mandatory Reason") }} *</label>
+        <input type="text" name="reason" required placeholder="e.g. Returned 1 item / rounding discount">
+      </div>
+      <button type="submit" class="btn btn-secondary" style="margin-top:12px;">📌 {{ t("సర్దుబాటు నమోదు చేయి", "Record Adjustment") }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📒 {{ t("పూర్తి అప్పుల ఖాతా (శాశ్వత చరిత్ర)", "Complete Credit Payment History (Permanent Ledger)") }}</h2>
+  {% if ledger %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("తేదీ & సమయం", "Date & Time") }}</th>
+          <th>{{ t("లావాదేవీ", "Transaction") }}</th>
+          <th>{{ t("వివరాలు", "Details / Note") }}</th>
+          <th class="num">{{ t("మొత్తం", "Amount") }}</th>
+          <th class="num">{{ t("తరువాత బ్యాలెన్స్", "Balance After") }}</th>
+          <th>{{ t("నమోదు చేసినవారు", "Recorded By") }}</th>
+          <th>{{ t("మార్చు", "Edit") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in ledger %}
+        <tr>
+          <td>{{ row.entry_date | dmy_dt }}</td>
+          <td>
+            {% if row.entry_type == 'CREDIT_SALE' %}
+              <span class="badge badge-amber">{{ t("అప్పుకు ఇచ్చిన వస్తువులు", "Item given on credit") }}</span>
+            {% elif row.entry_type == 'INITIAL_PAYMENT' %}
+              <span class="badge badge-green">{{ t("మొదటి చెల్లింపు", "Initial payment") }}</span>
+            {% elif row.entry_type == 'PAYMENT' %}
+              <span class="badge badge-green">{{ t("తరువాతి చెల్లింపు", "Later payment") }}</span>
+            {% else %}
+              <span class="badge badge-blue">{{ t("సర్దుబాటు", "Adjustment") }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {{ row.note }}
+            {% if row.sale_id %}
+              <a href="{{ url_for('bill_detail', sale_id=row.sale_id) }}" class="serial-pill" style="margin-left:6px;">{{ t("బిల్", "Bill") }}</a>
+            {% endif %}
+          </td>
+          <td class="num">
+            {% if row.delta_balance >= 0 %}
+              <strong style="color:var(--danger);">+{{ row.display_amount | inr }}</strong>
+            {% else %}
+              <strong style="color:var(--primary-hover);">-{{ row.display_amount | inr }}</strong>
+            {% endif %}
+          </td>
+          <td class="num"><strong>{{ row.running_balance | inr }}</strong></td>
+          <td>{{ row.recorded_by or "-" }}</td>
+          <td>
+            {% if row.entry_type == 'PAYMENT' %}
+              <button type="button" class="btn btn-sm btn-secondary" onclick="var f=document.getElementById('ledit-{{ row.id }}');f.style.display=f.style.display==='none'?'table-row':'none';">✏️ {{ t("మార్చు", "Edit") }}</button>
+            {% elif row.sale_id %}
+              <a href="{{ url_for('bill_detail', sale_id=row.sale_id) }}#edit-bill-card" class="btn btn-sm btn-secondary">✏️ {{ t("బిల్ మార్చు", "Edit Bill") }}</a>
+            {% else %}-{% endif %}
+          </td>
+        </tr>
+        {% if row.entry_type == 'PAYMENT' %}
+        <tr id="ledit-{{ row.id }}" style="display:none; background:var(--surface-muted);">
+          <td colspan="7">
+            <form method="post" action="{{ url_for('edit_ledger_payment_route', ledger_id=row.id) }}" class="form-grid" style="align-items:end;">
+              <input type="hidden" name="next" value="{{ url_for('customer_detail', customer_id=customer.id) }}">
+              <div class="form-group">
+                <label>💵 {{ t("నగదు", "Cash") }} (₹)</label>
+                <input type="number" step="0.01" min="0" name="cash_amount" value="{{ row.cash_amount }}" data-no-voice="1">
+              </div>
+              <div class="form-group">
+                <label>📱 PhonePe / UPI (₹)</label>
+                <input type="number" step="0.01" min="0" name="upi_amount" value="{{ row.upi_amount }}" data-no-voice="1">
+              </div>
+              <div class="form-group">
+                <label>{{ t("తేదీ", "Date") }}</label>
+                <input type="date" name="payment_date" value="{{ row.entry_date[:10] }}">
+              </div>
+              <div class="form-group">
+                <label>{{ t("గమనిక", "Note") }}</label>
+                <input type="text" name="note" value="{{ row.note }}" data-no-voice="1">
+              </div>
+              <div class="form-group">
+                <button type="submit" class="btn btn-sm">💾 {{ t("సేవ్", "Save") }}</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="subtitle">{{ t("ఈ కస్టమర్‌కు ఇంకా అప్పు లావాదేవీలు లేవు.", "No credit transactions recorded for this customer yet.") }}</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.ManaShop && window.ManaShop.initBillWidget) {
+    window.ManaShop.initBillWidget({
+      rootId: "customer-sell-form",
+      fixedPrevPending: {{ customer.pending_balance }},
+      emptyText: "{{ t('పైనుండి 1 లేదా అనేక వస్తువులు చేర్చండి.', 'Add 1 or multiple items above.') }}"
+    });
+  }
+});
+</script>
+{% endblock %}

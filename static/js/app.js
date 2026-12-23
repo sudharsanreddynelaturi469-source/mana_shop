@@ -1,0 +1,697 @@
+(function () {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  const userPref = window.MANA_LANG === "en" ? "en" : "te";
+  let activeRecognition = null;
+  let pendingVoicePayload = null;
+  const currentLang = userPref === "en" ? "en-IN" : "te-IN";
+
+  function speakText(text, langCode) {
+    if (!("speechSynthesis" in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const targetLang = langCode || currentLang || "te-IN";
+      utter.lang = targetLang;
+      const voices = window.speechSynthesis.getVoices();
+      const prefix = targetLang.split("-")[0].toLowerCase();
+      const matchedVoice = voices.find((v) =>
+        (v.lang || "").toLowerCase().startsWith(prefix)
+      );
+      if (matchedVoice) utter.voice = matchedVoice;
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      // Speech synthesis not critical
+    }
+  }
+
+  function setMicListening(isListening) {
+    document.querySelectorAll("[data-mic-btn]").forEach((btn) => {
+      btn.classList.toggle("listening", isListening);
+    });
+    const statusEl = document.getElementById("voice-status");
+    if (statusEl) {
+      if (isListening) {
+        statusEl.textContent =
+          userPref === "en"
+            ? "Listening... please speak now"
+            : "వింటున్నాను... తెలుగులో మాట్లాడండి";
+      } else {
+        statusEl.textContent =
+          userPref === "en"
+            ? "Tap the mic and speak in English"
+            : "మైక్ బటన్ నొక్కి తెలుగులో మాట్లాడండి";
+      }
+    }
+  }
+
+  function pickDisplayAndSpeech(teText, enText) {
+    if (userPref === "en") {
+      return { primary: enText || teText, secondary: "", speech: enText || teText, speechLang: "en-IN" };
+    }
+    return { primary: teText || enText, secondary: "", speech: teText || enText, speechLang: "te-IN" };
+  }
+
+  function openVoiceModal(title, bodyPrimary, bodySecondary, showConfirm, redirectUrl) {
+    const modal = document.getElementById("voice-modal");
+    if (!modal) return;
+    document.getElementById("vm-title").textContent = title;
+    document.getElementById("vm-te").textContent = bodyPrimary || "";
+    const secEl = document.getElementById("vm-en");
+    secEl.textContent = bodySecondary || "";
+    secEl.style.display = bodySecondary ? "block" : "none";
+
+    const confirmBtn = document.getElementById("vm-confirm");
+    const goBtn = document.getElementById("vm-go");
+
+    confirmBtn.style.display = showConfirm ? "inline-flex" : "none";
+    if (redirectUrl) {
+      goBtn.style.display = "inline-flex";
+      goBtn.href = redirectUrl;
+    } else {
+      goBtn.style.display = "none";
+    }
+    modal.classList.add("open");
+  }
+
+  function closeVoiceModal() {
+    const modal = document.getElementById("voice-modal");
+    if (modal) modal.classList.remove("open");
+    pendingVoicePayload = null;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  async function processTranscript(transcript) {
+    const clean = (transcript || "").trim();
+    if (!clean) return;
+    const input = document.getElementById("voice-text-input");
+    if (input) input.value = clean;
+
+    try {
+      const resp = await fetch("/api/voice/parse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: clean }),
+      });
+      const data = await resp.json();
+
+      if (data.requires_confirmation && data.payload) {
+        pendingVoicePayload = data.payload;
+        const view = pickDisplayAndSpeech(data.confirm_text_te, data.confirm_text_en);
+        const title = userPref === "en" ? "Confirm Before Saving" : "సేవ్ చేసే ముందు నిర్ధారించండి";
+        openVoiceModal(title, view.primary, view.secondary, true, null);
+        speakText(view.speech, view.speechLang);
+      } else {
+        pendingVoicePayload = null;
+        const view = pickDisplayAndSpeech(data.speak_text_te, data.reply_text_en);
+        const title = data.ok
+          ? userPref === "en"
+            ? "Voice Result"
+            : "సమాచారం"
+          : userPref === "en"
+          ? "Not Understood"
+          : "అర్థం కాలేదు";
+        openVoiceModal(title, view.primary, view.secondary, false, data.redirect_url || null);
+        if (view.speech) speakText(view.speech, view.speechLang);
+      }
+    } catch (err) {
+      openVoiceModal(
+        "Error",
+        userPref === "en" ? "Could not connect to server." : "సర్వర్‌తో కనెక్ట్ కాలేదు.",
+        "",
+        false,
+        null
+      );
+    }
+  }
+
+  async function confirmPendingVoice() {
+    if (!pendingVoicePayload) return;
+    const btn = document.getElementById("vm-confirm");
+    btn.disabled = true;
+    try {
+      const resp = await fetch("/api/voice/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pendingVoicePayload),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        pendingVoicePayload = null;
+        const view = pickDisplayAndSpeech(data.speak_text_te, data.speak_text_en || data.message);
+        const title = userPref === "en" ? "Saved!" : "సేవ్ అయింది!";
+        openVoiceModal(title, view.primary, view.secondary, false, data.redirect_url || null);
+        speakText(view.speech, view.speechLang);
+      } else {
+        const view = pickDisplayAndSpeech(data.speak_text_te || data.error, data.speak_text_en || data.error);
+        const title = userPref === "en" ? "Could Not Save" : "లోపం";
+        openVoiceModal(title, view.primary, view.secondary, false, null);
+        if (view.speech) speakText(view.speech, view.speechLang);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function startListening() {
+    if (!SpeechRecognition) {
+      const view = pickDisplayAndSpeech(
+        "ఈ బ్రౌజర్‌లో మైక్ సపోర్ట్ లేదు. దయచేసి Chrome ఉపయోగించండి లేదా క్రింది బాక్స్‌లో టైప్ చేయండి.",
+        "Speech recognition works in Google Chrome / Edge. You can type commands in the box below."
+      );
+      openVoiceModal("Voice Unavailable", view.primary, view.secondary, false, null);
+      return;
+    }
+
+    if (activeRecognition) {
+      activeRecognition.stop();
+      activeRecognition = null;
+      setMicListening(false);
+      return;
+    }
+
+    const rec = new SpeechRecognition();
+    rec.lang = currentLang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    activeRecognition = rec;
+    setMicListening(true);
+
+    rec.onresult = function (event) {
+      const text = event.results[0][0].transcript;
+      setMicListening(false);
+      activeRecognition = null;
+      processTranscript(text);
+    };
+
+    rec.onerror = function (event) {
+      setMicListening(false);
+      activeRecognition = null;
+      if (event.error !== "aborted") {
+        const view = pickDisplayAndSpeech(
+          "మాట స్పష్టంగా వినిపించలేదు. మళ్ళీ ప్రయత్నించండి.",
+          "Speech error: " + event.error + ". Please try again or type the command."
+        );
+        openVoiceModal(
+          userPref === "en" ? "Mic Error" : "మైక్ సమస్య",
+          view.primary,
+          view.secondary,
+          false,
+          null
+        );
+      }
+    };
+
+    rec.onend = function () {
+      setMicListening(false);
+      activeRecognition = null;
+    };
+
+    rec.start();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-mic-btn]").forEach((btn) => {
+      btn.addEventListener("click", startListening);
+    });
+
+    const voiceForm = document.getElementById("voice-text-form");
+    if (voiceForm) {
+      voiceForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const input = document.getElementById("voice-text-input");
+        if (input) processTranscript(input.value);
+      });
+    }
+
+    document.querySelectorAll("[data-voice-chip]").forEach((chip) => {
+      chip.addEventListener("click", function () {
+        processTranscript(this.getAttribute("data-voice-chip"));
+      });
+    });
+
+    const vmConfirm = document.getElementById("vm-confirm");
+    if (vmConfirm) vmConfirm.addEventListener("click", confirmPendingVoice);
+
+    const vmCancel = document.getElementById("vm-cancel");
+    if (vmCancel) vmCancel.addEventListener("click", closeVoiceModal);
+  });
+
+  function initBillWidget(cfg) {
+    const root = document.getElementById(cfg.rootId);
+    if (!root) return;
+
+    const prodSel = root.querySelector("[data-bill-product]");
+    const qtyInp = root.querySelector("[data-bill-qty]");
+    const priceInp = root.querySelector("[data-bill-price]");
+    const addInvBtn = root.querySelector("[data-bill-add-inv]");
+
+    const customNameInp = root.querySelector("[data-bill-cname]");
+    const customQtyInp = root.querySelector("[data-bill-cqty]");
+    const customUnitInp = root.querySelector("[data-bill-cunit]");
+    const customPriceInp = root.querySelector("[data-bill-cprice]");
+    const addCustomBtn = root.querySelector("[data-bill-add-custom]");
+
+    const tbody = root.querySelector("[data-bill-tbody]");
+    const itemsJson = root.querySelector('input[name="items_json"]');
+    const customJson = root.querySelector('input[name="custom_items_json"]');
+    const totalDisp = root.querySelector("[data-bill-total]");
+    const cashInp = root.querySelector('input[name="cash_paid"]');
+    const upiInp = root.querySelector('input[name="upi_paid"]');
+    const previewEl = root.querySelector("[data-bill-preview]");
+    const custSel = cfg.customerSelectId ? document.getElementById(cfg.customerSelectId) : null;
+
+    const notesInp = root.querySelector('input[name="notes"]');
+
+    const invItems = Array.isArray(cfg.initialInvItems) ? cfg.initialInvItems.map((x) => Object.assign({}, x)) : [];
+    const customItems = Array.isArray(cfg.initialCustomItems) ? cfg.initialCustomItems.map((x) => Object.assign({}, x)) : [];
+
+    if (cashInp && typeof cfg.initialCashPaid === "number") cashInp.value = String(cfg.initialCashPaid);
+    if (upiInp && typeof cfg.initialUpiPaid === "number") upiInp.value = String(cfg.initialUpiPaid);
+    if (notesInp && typeof cfg.initialNotes === "string") notesInp.value = cfg.initialNotes;
+
+    function syncSelectedPrice() {
+      if (!prodSel || !prodSel.options.length || !priceInp) return;
+      const opt = prodSel.options[prodSel.selectedIndex];
+      if (opt) priceInp.value = opt.dataset.price || "0";
+    }
+
+    function lineTotal(it) {
+      if (it.isCustom) return Math.round(it.quantity * it.unit_price * 100) / 100;
+      const factor = 1 + (it.gst_percent || 0) / 100;
+      const raw = it.is_incl
+        ? it.quantity * it.unit_selling_price
+        : it.quantity * it.unit_selling_price * factor;
+      return Math.round(raw * 100) / 100;
+    }
+
+    function calcTotal() {
+      let total = 0;
+      invItems.forEach((it) => { total += lineTotal(it); });
+      customItems.forEach((it) => { total += lineTotal(it); });
+      return Math.round(total * 100) / 100;
+    }
+
+    function getPrevPending() {
+      if (typeof cfg.fixedPrevPending === "number") return cfg.fixedPrevPending;
+      if (custSel && custSel.selectedIndex >= 0) {
+        const opt = custSel.options[custSel.selectedIndex];
+        return opt && opt.value ? parseFloat(opt.dataset.pending || "0") : 0;
+      }
+      return 0;
+    }
+
+    function updatePreview() {
+      const total = calcTotal();
+      if (totalDisp) totalDisp.value = "₹" + total.toFixed(2);
+      if (!previewEl) return;
+
+      const cashVal = parseFloat((cashInp && cashInp.value) || "0") || 0;
+      const upiVal = parseFloat((upiInp && upiInp.value) || "0") || 0;
+      const paid = Math.round((cashVal + upiVal) * 100) / 100;
+      const newCredit = Math.max(0, Math.round((total - paid) * 100) / 100);
+      const prevPending = getPrevPending();
+
+      if (total > 0 || prevPending > 0) {
+        previewEl.style.display = "block";
+        previewEl.textContent =
+          "Bill: ₹" + total.toFixed(2) +
+          " | Cash: ₹" + cashVal.toFixed(2) +
+          " + PhonePe/UPI: ₹" + upiVal.toFixed(2) +
+          " | Appu (Credit): ₹" + newCredit.toFixed(2) +
+          (prevPending > 0
+            ? " (Old Appu ₹" + prevPending.toFixed(2) + " → Total ₹" + (prevPending + newCredit).toFixed(2) + ")"
+            : "");
+      } else {
+        previewEl.style.display = "none";
+      }
+    }
+
+    function render() {
+      if (tbody) {
+        const rows = [];
+        invItems.forEach((it, idx) => {
+          rows.push(`<tr>
+            <td><strong>${it.name}</strong> <span class="badge badge-blue">Stock</span></td>
+            <td class="num"><input type="number" step="0.01" min="0.01" value="${it.quantity}" data-edit-inv-qty="${idx}" data-no-voice="1" style="width:74px;min-height:34px;padding:4px 6px;"> ${it.unit}</td>
+            <td class="num"><input type="number" step="0.01" min="0" value="${it.unit_selling_price}" data-edit-inv-price="${idx}" data-no-voice="1" style="width:82px;min-height:34px;padding:4px 6px;"></td>
+            <td class="num"><strong data-inv-line="${idx}">₹${lineTotal(it).toFixed(2)}</strong></td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-rm-inv="${idx}">✖</button></td>
+          </tr>`);
+        });
+        customItems.forEach((it, idx) => {
+          rows.push(`<tr>
+            <td><input type="text" value="${it.item_name.replace(/"/g, "&quot;")}" data-edit-cust-name="${idx}" data-no-voice="1" style="min-width:110px;min-height:34px;padding:4px 8px;"></td>
+            <td class="num"><input type="number" step="0.01" min="0.01" value="${it.quantity}" data-edit-cust-qty="${idx}" data-no-voice="1" style="width:74px;min-height:34px;padding:4px 6px;"> ${it.unit}</td>
+            <td class="num"><input type="number" step="0.01" min="0" value="${it.unit_price}" data-edit-cust-price="${idx}" data-no-voice="1" style="width:82px;min-height:34px;padding:4px 6px;"></td>
+            <td class="num"><strong data-cust-line="${idx}">₹${lineTotal(it).toFixed(2)}</strong></td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-rm-cust="${idx}">✖</button></td>
+          </tr>`);
+        });
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="subtitle">' +
+            (cfg.emptyText || "Add one or more items above (optional).") +
+            "</td></tr>";
+        } else {
+          tbody.innerHTML = rows.join("");
+          function syncJsonAndTotals() {
+            if (itemsJson) itemsJson.value = JSON.stringify(invItems);
+            if (customJson) customJson.value = JSON.stringify(customItems);
+            invItems.forEach((it, i) => {
+              const el = tbody.querySelector(`[data-inv-line="${i}"]`);
+              if (el) el.textContent = "₹" + lineTotal(it).toFixed(2);
+            });
+            customItems.forEach((it, i) => {
+              const el = tbody.querySelector(`[data-cust-line="${i}"]`);
+              if (el) el.textContent = "₹" + lineTotal(it).toFixed(2);
+            });
+            updatePreview();
+          }
+          tbody.querySelectorAll("[data-edit-inv-qty]").forEach((inp) => {
+            inp.addEventListener("input", function () {
+              const i = parseInt(this.dataset.editInvQty, 10);
+              invItems[i].quantity = Math.max(0.01, parseFloat(this.value) || 0);
+              syncJsonAndTotals();
+            });
+          });
+          tbody.querySelectorAll("[data-edit-inv-price]").forEach((inp) => {
+            inp.addEventListener("input", function () {
+              const i = parseInt(this.dataset.editInvPrice, 10);
+              invItems[i].unit_selling_price = Math.max(0, parseFloat(this.value) || 0);
+              syncJsonAndTotals();
+            });
+          });
+          tbody.querySelectorAll("[data-edit-cust-name]").forEach((inp) => {
+            inp.addEventListener("input", function () {
+              const i = parseInt(this.dataset.editCustName, 10);
+              customItems[i].item_name = this.value;
+              syncJsonAndTotals();
+            });
+          });
+          tbody.querySelectorAll("[data-edit-cust-qty]").forEach((inp) => {
+            inp.addEventListener("input", function () {
+              const i = parseInt(this.dataset.editCustQty, 10);
+              customItems[i].quantity = Math.max(0.01, parseFloat(this.value) || 0);
+              syncJsonAndTotals();
+            });
+          });
+          tbody.querySelectorAll("[data-edit-cust-price]").forEach((inp) => {
+            inp.addEventListener("input", function () {
+              const i = parseInt(this.dataset.editCustPrice, 10);
+              customItems[i].unit_price = Math.max(0, parseFloat(this.value) || 0);
+              syncJsonAndTotals();
+            });
+          });
+          tbody.querySelectorAll("[data-rm-inv]").forEach((b) => {
+            b.addEventListener("click", function () {
+              invItems.splice(parseInt(this.dataset.rmInv, 10), 1);
+              render();
+            });
+          });
+          tbody.querySelectorAll("[data-rm-cust]").forEach((b) => {
+            b.addEventListener("click", function () {
+              customItems.splice(parseInt(this.dataset.rmCust, 10), 1);
+              render();
+            });
+          });
+        }
+      }
+      if (itemsJson) itemsJson.value = JSON.stringify(invItems);
+      if (customJson) customJson.value = JSON.stringify(customItems);
+      updatePreview();
+    }
+
+    if (prodSel) {
+      prodSel.addEventListener("change", syncSelectedPrice);
+      syncSelectedPrice();
+    }
+
+    if (addInvBtn) {
+      addInvBtn.addEventListener("click", function () {
+        if (!prodSel || !prodSel.options.length) return;
+        const opt = prodSel.options[prodSel.selectedIndex];
+        const qty = parseFloat((qtyInp && qtyInp.value) || "0") || 0;
+        const price = parseFloat((priceInp && priceInp.value) || "0") || 0;
+        if (!opt.value || qty <= 0) return;
+        invItems.push({
+          product_id: parseInt(opt.value, 10),
+          name: opt.dataset.name,
+          unit: opt.dataset.unit,
+          quantity: qty,
+          unit_selling_price: price,
+          gst_percent: parseFloat(opt.dataset.gst || "0"),
+          is_incl: opt.dataset.incl === "1",
+          isCustom: false,
+        });
+        render();
+      });
+    }
+
+    if (addCustomBtn) {
+      addCustomBtn.addEventListener("click", function () {
+        const name = (customNameInp && customNameInp.value || "").trim();
+        const qty = parseFloat((customQtyInp && customQtyInp.value) || "0") || 0;
+        const unit = (customUnitInp && customUnitInp.value || "piece").trim() || "piece";
+        const price = parseFloat((customPriceInp && customPriceInp.value) || "0") || 0;
+        if (!name || qty <= 0 || price < 0) return;
+        customItems.push({
+          item_name: name,
+          quantity: qty,
+          unit: unit,
+          unit_price: price,
+          isCustom: true,
+        });
+        if (customNameInp) customNameInp.value = "";
+        if (customQtyInp) customQtyInp.value = "1";
+        if (customPriceInp) customPriceInp.value = "";
+        render();
+      });
+    }
+
+    root.querySelectorAll("[data-pay-preset]").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const mode = this.getAttribute("data-pay-preset");
+        const total = calcTotal();
+        if (!cashInp || !upiInp) return;
+        if (mode === "cash") {
+          cashInp.value = total.toFixed(2);
+          upiInp.value = "0";
+        } else if (mode === "upi") {
+          cashInp.value = "0";
+          upiInp.value = total.toFixed(2);
+        } else if (mode === "credit") {
+          cashInp.value = "0";
+          upiInp.value = "0";
+        }
+        updatePreview();
+      });
+    });
+
+    if (cashInp) cashInp.addEventListener("input", updatePreview);
+    if (upiInp) upiInp.addEventListener("input", updatePreview);
+    if (custSel) custSel.addEventListener("change", updatePreview);
+    render();
+  }
+
+  function dictateIntoTarget(btn, onText) {
+    if (!SpeechRecognition) {
+      const view = pickDisplayAndSpeech(
+        "ఈ బ్రౌజర్‌లో మైక్ సపోర్ట్ లేదు. దయచేసి Chrome ఉపయోగించండి.",
+        "Voice typing works in Google Chrome / Microsoft Edge."
+      );
+      openVoiceModal("Voice Unavailable", view.primary, view.secondary, false, null);
+      return;
+    }
+
+    if (activeRecognition) {
+      activeRecognition.stop();
+      activeRecognition = null;
+      document.querySelectorAll(".voice-field-btn.listening").forEach((b) => b.classList.remove("listening"));
+      return;
+    }
+
+    const rec = new SpeechRecognition();
+    rec.lang = currentLang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    activeRecognition = rec;
+    btn.classList.add("listening");
+
+    rec.onresult = function (event) {
+      const text = (event.results[0][0].transcript || "").trim();
+      btn.classList.remove("listening");
+      activeRecognition = null;
+      if (text) onText(text);
+    };
+
+    rec.onerror = function () {
+      btn.classList.remove("listening");
+      activeRecognition = null;
+    };
+
+    rec.onend = function () {
+      btn.classList.remove("listening");
+      activeRecognition = null;
+    };
+
+    rec.start();
+  }
+
+  async function resolveSpokenNumber(rawText) {
+    const cleaned = rawText.replace(/,/g, "").trim();
+    const directMatch = cleaned.match(/\d+(?:\.\d+)?/);
+    if (directMatch) return directMatch[0];
+    try {
+      const resp = await fetch("/api/voice/number", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: rawText }),
+      });
+      const data = await resp.json();
+      if (data.ok && data.value !== null && data.value !== undefined) {
+        return String(data.value);
+      }
+    } catch (e) {
+      // ignore
+    }
+    return "";
+  }
+
+  async function voicePickSelect(sel, spoken) {
+    const kind = sel.getAttribute("data-voice-pick");
+    const endpoint = kind === "products" ? "/api/products/search" : "/api/customers/search";
+    try {
+      const resp = await fetch(endpoint + "?q=" + encodeURIComponent(spoken));
+      const rows = await resp.json();
+      if (rows && rows.length) {
+        const matchId = String(rows[0].id);
+        for (let i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === matchId) {
+            sel.selectedIndex = i;
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+            speakText(rows[0].name, currentLang);
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      // fallback local text match
+    }
+    const low = spoken.toLowerCase();
+    for (let i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].text.toLowerCase().includes(low)) {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
+    }
+  }
+
+  function attachVoiceFieldButtons() {
+    // Attach mic button to every visible text, search, tel, and number input (except password, readonly, voice hero input, or data-no-voice)
+    const inputs = document.querySelectorAll(
+      'input[type="text"], input[type="search"], input[type="number"], input[type="tel"], select[data-voice-pick]'
+    );
+    inputs.forEach((el) => {
+      if (
+        el.readOnly ||
+        el.disabled ||
+        el.id === "voice-text-input" ||
+        el.hasAttribute("data-no-voice") ||
+        el.closest(".voice-field-wrap") ||
+        el.closest(".topbar")
+      ) {
+        return;
+      }
+
+      const wrap = document.createElement("div");
+      wrap.className = "voice-field-wrap";
+      if (el.style.width) {
+        wrap.style.width = el.style.width;
+        el.style.width = "";
+      }
+      if (el.style.maxWidth) {
+        wrap.style.maxWidth = el.style.maxWidth;
+        el.style.maxWidth = "";
+      }
+      if (el.closest(".search-bar") && el.tagName === "INPUT") {
+        wrap.style.flex = "1 1 240px";
+      }
+
+      el.parentNode.insertBefore(wrap, el);
+      wrap.appendChild(el);
+
+      const micBtn = document.createElement("button");
+      micBtn.type = "button";
+      micBtn.className = "voice-field-btn";
+      micBtn.setAttribute("data-voice-btn", "1");
+      micBtn.title = userPref === "en" ? "Speak to fill" : "మాట్లాడి నమోదు చేయండి / Speak to fill";
+      micBtn.textContent = "🎤";
+      wrap.appendChild(micBtn);
+
+      micBtn.addEventListener("click", function () {
+        dictateIntoTarget(micBtn, async function (spoken) {
+          if (el.tagName === "SELECT") {
+            await voicePickSelect(el, spoken);
+            return;
+          }
+          if (el.type === "number") {
+            const numStr = await resolveSpokenNumber(spoken);
+            if (numStr !== "") {
+              el.value = numStr;
+              el.dispatchEvent(new Event("input", { bubbles: true }));
+              el.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            return;
+          }
+          if (el.type === "tel") {
+            el.value = spoken.replace(/[^0-9+]/g, "");
+          } else {
+            el.value = spoken;
+          }
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+
+          if (el.hasAttribute("data-voice-submit") || el.closest(".search-bar")) {
+            const form = el.closest("form");
+            if (form) form.submit();
+          }
+        });
+      });
+    });
+  }
+
+  function initDotsMenus() {
+    document.querySelectorAll("[data-dots-btn]").forEach((btn) => {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const menu = this.closest(".dots-menu");
+        const isOpen = menu.classList.contains("open");
+        document.querySelectorAll(".dots-menu.open").forEach((m) => m.classList.remove("open"));
+        if (!isOpen) menu.classList.add("open");
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".dots-menu")) {
+        document.querySelectorAll(".dots-menu.open").forEach((m) => m.classList.remove("open"));
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    attachVoiceFieldButtons();
+    initDotsMenus();
+  });
+
+  window.ManaShop = {
+    processTranscript,
+    speakText,
+    initBillWidget,
+    attachVoiceFieldButtons,
+  };
+})();
