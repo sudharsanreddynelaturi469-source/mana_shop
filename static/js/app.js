@@ -683,9 +683,40 @@
     });
   }
 
+  function initMobileMenu() {
+    const toggle = document.getElementById("mobile-menu-toggle");
+    const drawer = document.getElementById("main-nav-drawer");
+    if (!toggle || !drawer) return;
+    toggle.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const open = drawer.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    drawer.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", function () {
+        drawer.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  function initHeaderToggleLabels() {
+    document.querySelectorAll(".switch-control input[type='checkbox']").forEach((cb) => {
+      const stateEl = cb.closest(".switch-control").querySelector(".switch-state");
+      if (!stateEl) return;
+      cb.addEventListener("change", function () {
+        stateEl.textContent = cb.checked
+          ? (userPref === "en" ? "ON" : "ఆన్")
+          : (userPref === "en" ? "OFF" : "ఆఫ్");
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     attachVoiceFieldButtons();
     initDotsMenus();
+    initMobileMenu();
+    initHeaderToggleLabels();
   });
 
   window.ManaShop = {

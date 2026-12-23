@@ -215,6 +215,7 @@
         ownerPhone: "9848012345",
         ownerAddress: "Main Road, Gurazala",
         gstin: "",
+        showHeaderShopDetails: false,
         demoMode: true,
       },
       seq: { product: 4, batch: 5, customer: 4, sale: 3, ledger: 5, deletedVillage: 0 },
@@ -1290,20 +1291,30 @@
       <a href="#dashboard" class="brand">
         <span class="brand-logo">🏪</span>
         <span>
-          ${esc(s.shopName || "Mana Shop")}
-          <small>${esc(s.ownerName || "")}${s.ownerPhone ? ` · ${esc(s.ownerPhone)}` : ""}</small>
+          ${s.showHeaderShopDetails ? `
+            ${esc(s.shopName || "Mana Shop")}
+            <small>${esc(s.ownerName || "")}${s.ownerPhone ? ` · ${esc(s.ownerPhone)}` : ""}</small>
+          ` : esc(t("మన షాప్", "Mana Shop"))}
         </span>
       </a>
-      <nav class="nav-links">
-        ${navItems.map((n) => `<a href="#${n.id}" class="${n.active ? "active" : ""}">${n.icon} ${esc(n.label)}</a>`).join("")}
-      </nav>
-      <div class="user-pill">
-        <select id="lang-select" class="topbar-select" aria-label="Language">
-          <option value="both" ${s.lang === "both" ? "selected" : ""}>🌐 తెలుగు + English</option>
-          <option value="en" ${s.lang === "en" ? "selected" : ""}>🌐 English Only</option>
-          <option value="te" ${s.lang === "te" ? "selected" : ""}>🌐 తెలుగు మాత్రమే</option>
-        </select>
-        <span class="user-chip" title="Saved locally in browser">💾 ${t("బ్రౌజర్ మోడ్", "Browser Saved")}</span>
+      <div class="mobile-header-actions">
+        <button type="button" class="mobile-mic-btn" data-mic-btn aria-label="Speak">🎤</button>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="main-nav-drawer">
+          ☰ ${esc(t("మెనూ", "Menu"))}
+        </button>
+      </div>
+      <div class="nav-drawer" id="main-nav-drawer">
+        <nav class="nav-links" aria-label="Main Navigation">
+          ${navItems.map((n) => `<a href="#${n.id}" class="${n.active ? "active" : ""}">${n.icon} ${esc(n.label)}</a>`).join("")}
+        </nav>
+        <div class="user-pill">
+          <select id="lang-select" class="topbar-select" aria-label="Language">
+            <option value="both" ${s.lang === "both" ? "selected" : ""}>🌐 తెలుగు + English</option>
+            <option value="en" ${s.lang === "en" ? "selected" : ""}>🌐 English Only</option>
+            <option value="te" ${s.lang === "te" ? "selected" : ""}>🌐 తెలుగు మాత్రమే</option>
+          </select>
+          <span class="user-chip" title="Saved locally in browser">💾 ${t("బ్రౌజర్ మోడ్", "Browser Saved")}</span>
+        </div>
       </div>
     `;
 
@@ -1313,15 +1324,23 @@
       render();
     });
 
-    document.getElementById("floating-mic-label").textContent = t("మాట్లాడండి", "Speak");
+    const menuToggle = document.getElementById("mobile-menu-toggle");
+    const navDrawer = document.getElementById("main-nav-drawer");
+    if (menuToggle && navDrawer) {
+      menuToggle.onclick = (e) => {
+        e.stopPropagation();
+        const isOpen = navDrawer.classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      };
+      navDrawer.querySelectorAll("a").forEach((lnk) => {
+        lnk.addEventListener("click", () => {
+          navDrawer.classList.remove("open");
+          menuToggle.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
 
-    document.getElementById("mobile-bottom-nav").innerHTML = `
-      <a href="#dashboard" class="${p === "dashboard" ? "active" : ""}"><span class="mnav-ico">🏠</span><span>${esc(t("హోమ్", "Home"))}</span></a>
-      <a href="#sales" class="${p === "sales" || p === "bill" ? "active" : ""}"><span class="mnav-ico">🧾</span><span>${esc(t("బిల్లు", "Bill"))}</span></a>
-      <button type="button" class="mnav-mic" data-mic-btn aria-label="Speak"><span class="mnav-mic-orb">🎤</span><span>${esc(t("మాట్లాడు", "Speak"))}</span></button>
-      <a href="#customers" class="${p === "customers" || p === "customer" ? "active" : ""}"><span class="mnav-ico">📒</span><span>${esc(t("అప్పు", "Appu"))}</span></a>
-      <a href="#products" class="${p === "products" || p === "product" ? "active" : ""}"><span class="mnav-ico">📦</span><span>${esc(t("స్టాక్", "Stock"))}</span></a>
-    `;
+    document.getElementById("floating-mic-label").textContent = t("మాట్లాడండి", "Speak");
 
     document.querySelectorAll("[data-mic-btn]").forEach((btn) => {
       btn.onclick = startGlobalMic;
@@ -2668,14 +2687,29 @@
       </div>
 
       <div class="card">
-        <h2>🏪 ${esc(t("షాప్ & యజమాని వివరాలు (బిల్లులపై కనిపిస్తాయి)", "Shop & Owner Details (Printed on Bills)"))}</h2>
-        <form id="shop-settings-form" class="form-grid">
-          <div class="form-group"><label>${esc(t("షాప్ పేరు", "Shop Name"))}</label><input type="text" name="shopName" value="${esc(s.shopName)}" required></div>
-          <div class="form-group"><label>${esc(t("యజమాని పేరు", "Owner Name"))}</label><input type="text" name="ownerName" value="${esc(s.ownerName)}"></div>
-          <div class="form-group"><label>${esc(t("ఫోన్ నంబర్", "Owner Phone"))}</label><input type="tel" name="ownerPhone" value="${esc(s.ownerPhone)}"></div>
-          <div class="form-group"><label>${esc(t("చిరునామా", "Address"))}</label><input type="text" name="ownerAddress" value="${esc(s.ownerAddress)}"></div>
-          <div class="form-group"><label>GSTIN</label><input type="text" name="gstin" value="${esc(s.gstin)}"></div>
-          <div style="display:flex; align-items:end;"><button type="submit" class="btn">💾 ${esc(t("సేవ్ చేయి", "Save Shop Details"))}</button></div>
+        <h2>🏪 ${esc(t("షాప్ & యజమాని వివరాలు (బిల్లులపై కనిపిస్తాయి)", "Shop & Owner Details (Editable & Printed on Bills)"))}</h2>
+        <form id="shop-settings-form">
+          <div class="form-grid">
+            <div class="form-group"><label>${esc(t("షాప్ పేరు", "Shop Name"))}</label><input type="text" name="shopName" value="${esc(s.shopName)}" required></div>
+            <div class="form-group"><label>${esc(t("యజమాని పేరు", "Owner Name"))}</label><input type="text" name="ownerName" value="${esc(s.ownerName)}"></div>
+            <div class="form-group"><label>${esc(t("ఫోన్ నంబర్", "Owner Phone Number"))}</label><input type="tel" name="ownerPhone" value="${esc(s.ownerPhone)}"></div>
+            <div class="form-group"><label>${esc(t("చిరునామా", "Address"))}</label><input type="text" name="ownerAddress" value="${esc(s.ownerAddress)}"></div>
+            <div class="form-group"><label>GSTIN</label><input type="text" name="gstin" value="${esc(s.gstin)}"></div>
+          </div>
+          <div class="toggle-setting-row">
+            <div>
+              <strong>${esc(t("పై ఎడమవైపు షాప్ పేరు & ఫోన్ నంబర్ చూపించు", "Show Shop Name & Phone Number at Top-Left of App"))}</strong>
+              <div class="subtitle" style="font-size:0.84rem; margin-top:2px;">
+                ${esc(t("ఆన్ చేస్తే పై ఎడమవైపు షాప్ పేరు & ఫోన్ కనిపిస్తాయి. ఆఫ్ చేస్తే సాధారణ 'మన షాప్' మాత్రమే ఉంటుంది.", "Turn ON to display shop name & phone in the top-left header when starting the app; OFF hides them."))}
+              </div>
+            </div>
+            <label class="switch-control">
+              <input type="checkbox" name="showHeaderShopDetails" id="gh-header-toggle" ${s.showHeaderShopDetails ? "checked" : ""}>
+              <span class="switch-slider"></span>
+              <span class="switch-state" id="gh-header-toggle-label">${s.showHeaderShopDetails ? esc(t("ఆన్", "ON")) : esc(t("ఆఫ్", "OFF"))}</span>
+            </label>
+          </div>
+          <button type="submit" class="btn" style="margin-top:14px;">💾 ${esc(t("సేవ్ చేయి", "Save Shop Details"))}</button>
         </form>
       </div>
 
@@ -2714,6 +2748,14 @@
       </div>
     `;
 
+    const ghHeaderToggle = document.getElementById("gh-header-toggle");
+    const ghHeaderLbl = document.getElementById("gh-header-toggle-label");
+    if (ghHeaderToggle && ghHeaderLbl) {
+      ghHeaderToggle.onchange = () => {
+        ghHeaderLbl.textContent = ghHeaderToggle.checked ? t("ఆన్", "ON") : t("ఆఫ్", "OFF");
+      };
+    }
+
     document.getElementById("shop-settings-form").onsubmit = (e) => {
       e.preventDefault();
       const f = e.target;
@@ -2722,6 +2764,7 @@
       state.settings.ownerPhone = f.ownerPhone.value.trim();
       state.settings.ownerAddress = f.ownerAddress.value.trim();
       state.settings.gstin = f.gstin.value.trim();
+      state.settings.showHeaderShopDetails = Boolean(f.showHeaderShopDetails && f.showHeaderShopDetails.checked);
       saveState();
       showFlash(t("✅ షాప్ వివరాలు సేవ్ అయ్యాయి!", "Shop settings saved!"));
       render();

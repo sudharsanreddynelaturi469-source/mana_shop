@@ -34,7 +34,22 @@
         <input type="text" name="gstin" value="{{ shop['gstin'] }}" placeholder="Optional GSTIN">
       </div>
     </div>
-    <button type="submit" class="btn" style="margin-top:14px;">💾 {{ t("యజమాని వివరాలు సేవ్ చేయి", "Save Shop & Owner Details") }}</button>
+
+    <div class="toggle-setting-row">
+      <div>
+        <strong>{{ t("యాప్ పైభాగంలో (ఎడమవైపు) షాప్ పేరు & ఫోన్ నంబర్ చూపించు", "Show Shop Name & Phone Number at Top-Left of App") }}</strong>
+        <div class="subtitle" style="font-size:0.84rem; margin-top:2px;">
+          {{ t("ఆన్ చేస్తే పై ఎడమవైపు మీ షాప్ పేరు, యజమాని మరియు ఫోన్ నంబర్ కనిపిస్తాయి. ఆఫ్ చేస్తే సాధారణ 'మన షాప్' మాత్రమే కనిపిస్తుంది.", "Turn ON to display your shop name & phone in the top-left header when starting the app; keep OFF for a clean minimal header.") }}
+        </div>
+      </div>
+      <label class="switch-control">
+        <input type="checkbox" name="show_header_shop_details" value="1" {% if shop['show_header_shop_details'] %}checked{% endif %}>
+        <span class="switch-slider"></span>
+        <span class="switch-state">{{ t("ఆన్", "ON") if shop['show_header_shop_details'] else t("ఆఫ్", "OFF") }}</span>
+      </label>
+    </div>
+
+    <button type="submit" class="btn" style="margin-top:14px;">💾 {{ t("షాప్ & యజమాని వివరాలు సేవ్ చేయి", "Save Shop & Owner Details") }}</button>
   </form>
 </div>
 

@@ -712,6 +712,45 @@ class ManaShopTests(unittest.TestCase):
         self.assertIn("(22/12/2026)", dash)
         self.assertIn('value="2026-12-22"', dash)
 
+    def test_header_shop_details_toggle_and_clear_single_navigation(self):
+        self._login()
+        # 1. Store name and phone number are hidden in top-left header by default (OFF),
+        #    and navigation has only the single topbar drawer (no duplicate mobile-bottom-nav)
+        self.client.post(
+            "/admin/shop",
+            data={
+                "shop_name": "Sri Balaji Kirana",
+                "owner_name": "Venkat",
+                "owner_phone": "9900112233",
+                "shop_address": "Main Bazar",
+                "gstin": "",
+            },
+        )
+        home_off = self.client.get("/").data.decode("utf-8")
+        header_off = home_off.split('<header class="topbar">')[1].split("</header>")[0]
+        self.assertNotIn("Sri Balaji Kirana", header_off)
+        self.assertNotIn("9900112233", header_off)
+        self.assertIn('id="mobile-menu-toggle"', home_off)
+        self.assertIn('id="main-nav-drawer"', home_off)
+        self.assertNotIn("mobile-bottom-nav", home_off)
+
+        # 2. Turn ON top-left shop details toggle in Settings & edit phone/name
+        self.client.post(
+            "/admin/shop",
+            data={
+                "shop_name": "Sri Balaji Kirana",
+                "owner_name": "Venkat",
+                "owner_phone": "9900112244",
+                "shop_address": "Main Bazar",
+                "gstin": "",
+                "show_header_shop_details": "1",
+            },
+        )
+        home_on = self.client.get("/").data.decode("utf-8")
+        header_on = home_on.split('<header class="topbar">')[1].split("</header>")[0]
+        self.assertIn("Sri Balaji Kirana", header_on)
+        self.assertIn("9900112244", header_on)
+
 
 if __name__ == "__main__":
     unittest.main()

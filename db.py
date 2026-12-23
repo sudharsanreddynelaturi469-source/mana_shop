@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS shop_settings (
     owner_phone TEXT NOT NULL DEFAULT '',
     shop_address TEXT NOT NULL DEFAULT '',
     gstin TEXT NOT NULL DEFAULT '',
+    show_header_shop_details INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
 );
 
@@ -219,13 +220,19 @@ def init_db(db_path=None):
         if "deleted_reason" not in cust_cols:
             conn.execute("ALTER TABLE customers ADD COLUMN deleted_reason TEXT NOT NULL DEFAULT ''")
 
+        shop_cols = {row["name"] for row in conn.execute("PRAGMA table_info(shop_settings)").fetchall()}
+        if "show_header_shop_details" not in shop_cols:
+            conn.execute(
+                "ALTER TABLE shop_settings ADD COLUMN show_header_shop_details INTEGER NOT NULL DEFAULT 0"
+            )
+
         existing_shop = conn.execute("SELECT id FROM shop_settings WHERE id = 1").fetchone()
         if not existing_shop:
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             conn.execute(
                 """
-                INSERT INTO shop_settings (id, shop_name, owner_name, owner_phone, shop_address, gstin, updated_at)
-                VALUES (1, 'Mana Shop', 'Shop Owner', '', '', '', ?)
+                INSERT INTO shop_settings (id, shop_name, owner_name, owner_phone, shop_address, gstin, show_header_shop_details, updated_at)
+                VALUES (1, 'Mana Shop', 'Shop Owner', '', '', '', 0, ?)
                 """,
                 (now,),
             )

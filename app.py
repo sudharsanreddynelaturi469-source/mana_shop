@@ -975,6 +975,7 @@ def create_app(test_config=None):
             owner_phone=request.form.get("owner_phone", ""),
             shop_address=request.form.get("shop_address", ""),
             gstin=request.form.get("gstin", ""),
+            show_header_shop_details=(request.form.get("show_header_shop_details") == "1"),
         )
         db.commit()
         flash(tr("షాప్ మరియు యజమాని వివరాలు సేవ్ అయ్యాయి.", "Shop & owner details updated."), "success")

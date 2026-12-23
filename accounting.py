@@ -276,7 +276,9 @@ def get_products_overview(conn, search: str = "") -> List[Dict[str, Any]]:
 def get_shop_settings(conn) -> Dict[str, Any]:
     row = conn.execute("SELECT * FROM shop_settings WHERE id = 1").fetchone()
     if row:
-        return dict(row)
+        d = dict(row)
+        d.setdefault("show_header_shop_details", 0)
+        return d
     return {
         "id": 1,
         "shop_name": "Mana Shop",
@@ -284,6 +286,7 @@ def get_shop_settings(conn) -> Dict[str, Any]:
         "owner_phone": "",
         "shop_address": "",
         "gstin": "",
+        "show_header_shop_details": 0,
         "updated_at": "",
     }
 
@@ -296,18 +299,25 @@ def update_shop_settings(
     owner_phone: str = "",
     shop_address: str = "",
     gstin: str = "",
+    show_header_shop_details: Optional[bool] = None,
 ) -> Dict[str, Any]:
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if show_header_shop_details is None:
+        current = get_shop_settings(conn)
+        show_flag = 1 if current.get("show_header_shop_details") else 0
+    else:
+        show_flag = 1 if show_header_shop_details else 0
     conn.execute(
         """
-        INSERT INTO shop_settings (id, shop_name, owner_name, owner_phone, shop_address, gstin, updated_at)
-        VALUES (1, ?, ?, ?, ?, ?, ?)
+        INSERT INTO shop_settings (id, shop_name, owner_name, owner_phone, shop_address, gstin, show_header_shop_details, updated_at)
+        VALUES (1, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             shop_name = excluded.shop_name,
             owner_name = excluded.owner_name,
             owner_phone = excluded.owner_phone,
             shop_address = excluded.shop_address,
             gstin = excluded.gstin,
+            show_header_shop_details = excluded.show_header_shop_details,
             updated_at = excluded.updated_at
         """,
         (
@@ -316,6 +326,7 @@ def update_shop_settings(
             (owner_phone or "").strip(),
             (shop_address or "").strip(),
             (gstin or "").strip(),
+            show_flag,
             now,
         ),
     )
