@@ -13,6 +13,13 @@ Private family-run shop inventory, FIFO stock & profit accounting, GST tracking,
 - **Per-User Language Preference**: Every family member can choose **Telugu + English**, **English Only**, or **Telugu Only** from the top bar or **Settings**, updating both UI labels and voice readback language.
 - **Family Access & Backups**: Private login accounts (no public registration), admin user management, and downloadable consistent SQLite backups.
 
+## Static HTML Version (GitHub Pages Ready)
+
+This repository includes a standalone client-side HTML/CSS/JS version at [`index.html`](index.html) (`./static/css/style.css` + `./static/js/gh-app.js`) that runs directly in the browser using `localStorage` without needing Python or a server.
+
+- Enable **GitHub Pages** on branch `main` (root `/`) in repository **Settings → Pages** to host it directly on GitHub (`https://sudharsanreddynelaturi469-source.github.io/mana_shop/`).
+- Use **Settings → Export JSON Backup** in the browser version to save or move your data between devices, or run the full **Python Flask + SQLite** version below for shared multi-user family logins over your local network.
+
 ## Quick Launch (Windows)
 
 Double-click `start_manashop.bat` to open Chrome and start the server automatically.

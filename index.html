@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#e6ebf0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Mana Shop (మన షాప్) — Shop Inventory, Sales, Profit &amp; Appu</title>
+  <link rel="stylesheet" href="./static/css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <div id="flash-area" class="flash-stack"></div>
+    <div id="app-root"></div>
+  </main>
+
+  <button type="button" class="floating-mic no-print" id="floating-mic-btn" data-mic-btn title="Speak">
+    🎤 <span id="floating-mic-label">మాట్లాడండి / Speak</span>
+  </button>
+
+  <nav class="mobile-bottom-nav no-print" id="mobile-bottom-nav" aria-label="Mobile Navigation"></nav>
+
+  <div class="modal-backdrop no-print" id="voice-modal">
+    <div class="modal-card">
+      <h2 id="vm-title">నిర్ధారించండి / Confirm</h2>
+      <p id="vm-te" style="font-size:1.15rem; font-weight:700; color:var(--primary-dark); margin:10px 0;"></p>
+      <p id="vm-en" style="color:var(--text-secondary); margin:6px 0;"></p>
+      <div class="modal-actions">
+        <button type="button" id="vm-confirm" class="btn">✅ సేవ్ చేయి / Yes, Save</button>
+        <button type="button" id="vm-go" class="btn btn-accent" style="display:none;">తెరవండి / Open</button>
+        <button type="button" id="vm-cancel" class="btn btn-secondary">✖ మూసివేయి / Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./static/js/gh-app.js"></script>
+</body>
+</html>
