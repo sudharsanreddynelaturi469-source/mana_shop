@@ -1256,12 +1256,22 @@
     window.location.hash = hash;
   }
 
+  let currentHashKey = window.location.hash || "#dashboard";
+  const scrollPositions = {};
+
+  function saveCurrentScroll() {
+    const c = document.getElementById("main-content");
+    if (c) scrollPositions[currentHashKey] = c.scrollTop;
+  }
+
   window.addEventListener("hashchange", () => {
+    saveCurrentScroll();
+    currentHashKey = window.location.hash || "#dashboard";
     route = parseHash();
     ui.editingCustomer = false;
     ui.editingBill = false;
     ui.editingPaymentId = null;
-    render();
+    render({ restoreScroll: true });
   });
 
   /* ---------------- Shared UI Render Helpers ---------------- */
@@ -1277,15 +1287,10 @@
   function renderTopAndBottomNav() {
     const s = state.settings;
     const p = route.page;
-    const navItems = [
-      { id: "dashboard", icon: "🏠", label: t("హోమ్", "Home"), active: p === "dashboard" },
-      { id: "sales", icon: "🧾", label: t("అమ్మకాలు", "Sales"), active: p === "sales" || p === "bill" },
-      { id: "customers", icon: "👥", label: t("కస్టమర్లు", "Customers"), active: p === "customers" || p === "customer" },
-      { id: "villages", icon: "🏘️", label: t("గ్రామాలు", "Villages"), active: p === "villages" },
-      { id: "products", icon: "📦", label: t("సరుకు", "Stock"), active: p === "products" || p === "product" },
-      { id: "reports", icon: "📊", label: t("లాభం", "Reports"), active: p === "reports" },
-      { id: "settings", icon: "⚙️", label: t("సెట్టింగ్స్", "Settings"), active: p === "settings" },
-    ];
+    const isProducts = p === "products" || p === "product";
+    const isSales = p === "sales" || p === "bill";
+    const isCustomers = p === "customers" || p === "customer";
+    const isMoreActive = p === "villages" || p === "reports" || p === "settings";
 
     document.getElementById("topbar").innerHTML = `
       <a href="#dashboard" class="brand">
@@ -1297,28 +1302,47 @@
           ` : esc(t("మన షాప్", "Mana Shop"))}
         </span>
       </a>
-      <div class="mobile-header-actions">
-        <button type="button" class="mobile-mic-btn" data-mic-btn aria-label="Speak">🎤</button>
+      <div class="header-right">
+        <button type="button" class="header-icon-btn" id="quick-search-toggle" title="${esc(t("వెతకండి", "Search"))}" aria-label="Search">🔍</button>
+        <button type="button" class="header-icon-btn header-mic-btn" data-mic-btn aria-label="Speak">🎤</button>
         <div class="mobile-profile-wrap">
-          <button type="button" class="mobile-profile-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="Profile">👤</button>
+          <button type="button" class="header-icon-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="Profile">👤</button>
           <div class="mobile-profile-popover" id="mobile-profile-popover">
             <div class="mobile-profile-name">💾 ${esc(t("బ్రౌజర్ మోడ్", "Browser Saved"))}</div>
             <a href="#settings" class="dots-item">⚙️ ${esc(t("సెట్టింగ్స్", "Settings"))}</a>
             <a href="#settings" id="mobile-prof-backup" class="dots-item">💾 ${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</a>
           </div>
         </div>
-      </div>
-      <div class="nav-drawer" id="main-nav-drawer">
-        <nav class="nav-links" aria-label="Main Navigation">
-          ${navItems.map((n) => `<a href="#${n.id}" class="${n.active ? "active" : ""}">${n.icon} ${esc(n.label)}</a>`).join("")}
-        </nav>
-        <div class="user-pill">
-          <span class="user-chip" title="Saved locally in browser">💾 ${t("బ్రౌజర్ మోడ్", "Browser Saved")}</span>
-        </div>
+        <span class="user-chip desktop-only" title="Saved locally in browser">💾 ${t("బ్రౌజర్ మోడ్", "Browser Saved")}</span>
       </div>
     `;
 
-    const isMoreActive = p === "villages" || p === "reports" || p === "settings";
+    const sidebarEl = document.getElementById("app-sidebar");
+    if (sidebarEl) {
+      sidebarEl.innerHTML = `
+        <nav class="sidebar-links" aria-label="Main Navigation">
+          <a href="#dashboard" class="${p === "dashboard" ? "active" : ""}"><span class="snav-ico">🏠</span><span>${esc(t("హోమ్", "Home"))}</span></a>
+          <a href="#products" class="${isProducts ? "active" : ""}"><span class="snav-ico">📦</span><span>${esc(t("సరుకు", "Products"))}</span></a>
+          <a href="#sales" class="${isSales ? "active" : ""}"><span class="snav-ico">₹</span><span>${esc(t("అమ్మకాలు", "Sales"))}</span></a>
+          <a href="#customers" class="${isCustomers ? "active" : ""}"><span class="snav-ico">👥</span><span>${esc(t("కస్టమర్లు", "Customers"))}</span></a>
+          <div class="sidebar-divider"></div>
+          <a href="#villages" class="${p === "villages" ? "active" : ""}"><span class="snav-ico">🏘️</span><span>${esc(t("గ్రామాలు", "Villages"))}</span></a>
+          <a href="#reports" class="${p === "reports" ? "active" : ""}"><span class="snav-ico">📊</span><span>${esc(t("లాభం", "Reports"))}</span></a>
+          <a href="#settings" class="${p === "settings" ? "active" : ""}"><span class="snav-ico">⚙️</span><span>${esc(t("సెట్టింగ్స్", "Settings"))}</span></a>
+          <a href="#settings" id="sidebar-backup-link"><span class="snav-ico">💾</span><span>${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</span></a>
+        </nav>
+      `;
+      const sbBk = document.getElementById("sidebar-backup-link");
+      if (sbBk) {
+        sbBk.onclick = () => {
+          setTimeout(() => {
+            const sec = document.getElementById("sec-backup-restore");
+            if (sec) sec.scrollIntoView({ behavior: "smooth" });
+          }, 60);
+        };
+      }
+    }
+
     const mobileNavEl = document.getElementById("mobile-bottom-nav");
     if (mobileNavEl) {
       mobileNavEl.innerHTML = `
@@ -1326,17 +1350,17 @@
           <span class="mnav-ico">🏠</span>
           <span>${esc(t("హోమ్", "Home"))}</span>
         </a>
-        <a href="#sales" class="mnav-tab ${p === "sales" || p === "bill" ? "active" : ""}">
+        <a href="#products" class="mnav-tab ${isProducts ? "active" : ""}">
+          <span class="mnav-ico">📦</span>
+          <span>${esc(t("సరుకు", "Products"))}</span>
+        </a>
+        <a href="#sales" class="mnav-tab ${isSales ? "active" : ""}">
           <span class="mnav-ico">₹</span>
           <span>${esc(t("అమ్మకాలు", "Sales"))}</span>
         </a>
-        <a href="#customers" class="mnav-tab ${p === "customers" || p === "customer" ? "active" : ""}">
+        <a href="#customers" class="mnav-tab ${isCustomers ? "active" : ""}">
           <span class="mnav-ico">👥</span>
           <span>${esc(t("కస్టమర్లు", "Customers"))}</span>
-        </a>
-        <a href="#products" class="mnav-tab ${p === "products" || p === "product" ? "active" : ""}">
-          <span class="mnav-ico">📦</span>
-          <span>${esc(t("సరుకు", "Stock"))}</span>
         </a>
         <button type="button" id="mobile-more-btn" class="mnav-tab ${isMoreActive ? "active" : ""}" aria-expanded="false" aria-controls="mobile-more-sheet">
           <span class="mnav-ico">⋯</span>
@@ -1423,7 +1447,67 @@
       }
     }
 
-    document.getElementById("floating-mic-label").textContent = t("మాట్లాడండి", "Speak");
+    // Quick Search wiring
+    const qsToggle = document.getElementById("quick-search-toggle");
+    const qsModal = document.getElementById("quick-search-modal");
+    const qsClose = document.getElementById("qs-close");
+    const qsInput = document.getElementById("qs-input");
+    const qsMic = document.getElementById("qs-mic");
+    const qsRes = document.getElementById("qs-results");
+    const qsTitle = document.getElementById("qs-title");
+    if (qsTitle) qsTitle.textContent = `🔍 ${t("త్వరిత శోధన (కస్టమర్లు & వస్తువులు)", "Quick Search (Customers & Products)")}`;
+    if (qsInput) qsInput.placeholder = t("పేరు, ఊరు, #001 లేదా వస్తువు...", "Search customers, villages, or products...");
+
+    function renderQuickSearchResults(q) {
+      if (!qsRes) return;
+      const clean = (q || "").trim();
+      if (!clean) {
+        qsRes.innerHTML = `<p class="subtitle" style="margin:0;">${esc(t("వెతకడానికి టైప్ చేయండి లేదా మైక్ నొక్కండి.", "Type or tap mic to search customers & products."))}</p>`;
+        return;
+      }
+      const hits = [];
+      activeCustomers()
+        .filter((c) => matchesQuery(clean, [c.serialNumber, c.name, c.nameTe, c.village, c.mobile]))
+        .slice(0, 6)
+        .forEach((c) => {
+          const sum = getCustomerSummary(c.id);
+          hits.push(`<a href="#customer/${c.id}" class="qs-result-item"><span>👥 <strong>#${esc(c.serialNumber)} ${esc(c.name)}</strong> <small>(${esc(c.village)})</small></span><span class="badge ${sum.pendingBalance > 0 ? "badge-red" : "badge-green"}">${fmtInr(sum.pendingBalance)}</span></a>`);
+        });
+      state.products
+        .filter((pr) => matchesQuery(clean, [pr.itemNumber, pr.name, pr.nameTe]))
+        .slice(0, 6)
+        .forEach((pr) => {
+          hits.push(`<a href="#product/${pr.id}" class="qs-result-item"><span>📦 <strong>${esc(pr.name)}</strong> <small>#${esc(pr.itemNumber)}</small></span><span class="badge badge-blue">${fmtInr(pr.sellingPrice)}</span></a>`);
+        });
+      qsRes.innerHTML = hits.length ? hits.join("") : `<p class="subtitle" style="margin:0;">${esc(t("ఫలితాలు లేవు.", "No matching results."))}</p>`;
+    }
+
+    if (qsToggle && qsModal) {
+      qsToggle.onclick = () => {
+        qsModal.classList.add("open");
+        renderQuickSearchResults(qsInput ? qsInput.value : "");
+        if (qsInput) setTimeout(() => qsInput.focus(), 40);
+      };
+      if (qsClose) qsClose.onclick = () => qsModal.classList.remove("open");
+      qsModal.onclick = (e) => { if (e.target === qsModal) qsModal.classList.remove("open"); };
+      if (qsInput) qsInput.oninput = () => renderQuickSearchResults(qsInput.value);
+      if (qsRes) qsRes.onclick = (e) => { if (e.target.closest("a")) qsModal.classList.remove("open"); };
+      if (qsMic && SpeechRecognition) {
+        qsMic.onclick = () => {
+          const rec = new SpeechRecognition();
+          rec.lang = state.settings.lang === "en" ? "en-IN" : "te-IN";
+          qsMic.classList.add("listening");
+          rec.onresult = (ev) => {
+            qsMic.classList.remove("listening");
+            qsInput.value = ev.results[0][0].transcript.trim();
+            renderQuickSearchResults(qsInput.value);
+          };
+          rec.onerror = () => qsMic.classList.remove("listening");
+          rec.onend = () => qsMic.classList.remove("listening");
+          rec.start();
+        };
+      }
+    }
 
     document.querySelectorAll("[data-mic-btn]").forEach((btn) => {
       btn.onclick = startGlobalMic;
@@ -3017,12 +3101,12 @@
     }
   });
 
-  function render() {
+  function render(opts) {
+    const container = document.getElementById("main-content");
+    const prevScroll = container ? container.scrollTop : 0;
     renderTopAndBottomNav();
     const root = document.getElementById("app-root");
     if (!root) return;
-    const container = root.closest("main.container");
-    if (container) container.scrollTop = 0;
     if (route.page === "sales") renderSales(root);
     else if (route.page === "bill") renderBillDetail(root, route.param);
     else if (route.page === "customers") renderCustomers(root);
@@ -3036,6 +3120,13 @@
 
     wireDotsMenus(root);
     attachInlineFieldMics(root);
+    if (container) {
+      if (opts && opts.restoreScroll) {
+        container.scrollTop = scrollPositions[currentHashKey] || 0;
+      } else {
+        container.scrollTop = prevScroll;
+      }
+    }
   }
 
   document.getElementById("vm-confirm").onclick = () => {

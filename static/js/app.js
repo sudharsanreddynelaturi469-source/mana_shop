@@ -683,6 +683,245 @@
     });
   }
 
+  function getNavKeyFromPath(pathname, hash) {
+    if (pathname === "/admin" && hash === "#sec-backup-restore") return "backup";
+    if (pathname === "/") return "dashboard";
+    if (pathname.startsWith("/products")) return "products";
+    if (pathname.startsWith("/sales") || pathname.startsWith("/bills")) return "sales";
+    if (pathname.startsWith("/customers")) return "customers";
+    if (pathname.startsWith("/villages")) return "villages";
+    if (pathname.startsWith("/reports")) return "reports";
+    if (pathname.startsWith("/admin")) return "settings";
+    return "";
+  }
+
+  function syncActiveNavigation(pathname, hash) {
+    const key = getNavKeyFromPath(pathname, hash);
+    const isMore = key === "villages" || key === "reports" || key === "settings" || key === "backup";
+    document.querySelectorAll("[data-nav-key]").forEach((el) => {
+      const elKey = el.getAttribute("data-nav-key");
+      if (elKey === "more") {
+        el.classList.toggle("active", isMore);
+      } else {
+        el.classList.toggle("active", elKey === key || (key === "backup" && elKey === "settings"));
+      }
+    });
+  }
+
+  function runSwappedPageScripts(doc) {
+    const scripts = Array.from(doc.querySelectorAll("script"));
+    const readyFns = [];
+    const origAdd = document.addEventListener.bind(document);
+    document.addEventListener = function (type, listener, opts) {
+      if (type === "DOMContentLoaded" && typeof listener === "function") {
+        readyFns.push(listener);
+        return;
+      }
+      return origAdd(type, listener, opts);
+    };
+    try {
+      scripts.forEach((sc) => {
+        if (sc.src) return;
+        const code = (sc.textContent || "").trim();
+        if (!code || code.includes("window.MANA_LANG")) return;
+        try {
+          new Function(code)();
+        } catch (err) {
+          // Ignore non-critical page script errors
+        }
+      });
+    } finally {
+      document.addEventListener = origAdd;
+    }
+    readyFns.forEach((fn) => {
+      try {
+        fn();
+      } catch (err) {
+        // Ignore handler error
+      }
+    });
+  }
+
+  function initQuickSearch() {
+    const toggle = document.getElementById("quick-search-toggle");
+    const modal = document.getElementById("quick-search-modal");
+    const closeBtn = document.getElementById("qs-close");
+    const input = document.getElementById("qs-input");
+    const micBtn = document.getElementById("qs-mic");
+    const resultsEl = document.getElementById("qs-results");
+    if (!toggle || !modal || !input || !resultsEl) return;
+
+    let debounceTimer = null;
+    function setOpen(open) {
+      modal.classList.toggle("open", open);
+      if (open) {
+        setTimeout(() => input.focus(), 40);
+      }
+    }
+
+    async function runSearch(q) {
+      const clean = (q || "").trim();
+      if (!clean) {
+        resultsEl.innerHTML = `<p class="subtitle" style="margin:0;">${
+          userPref === "en" ? "Type or tap mic to search customers & products." : "వెతకడానికి టైప్ చేయండి లేదా మైక్ నొక్కండి."
+        }</p>`;
+        return;
+      }
+      try {
+        const [custs, prods] = await Promise.all([
+          fetch("/api/customers/search?q=" + encodeURIComponent(clean)).then((r) => r.json()),
+          fetch("/api/products/search?q=" + encodeURIComponent(clean)).then((r) => r.json()),
+        ]);
+        const items = [];
+        (custs || []).slice(0, 6).forEach((c) => {
+          items.push(
+            `<a href="/customers/${c.id}" class="qs-result-item" data-spa-nav>` +
+              `<span>👥 <strong>#${c.serial_number} ${c.name}</strong> <small style="color:var(--text-muted);">(${c.village})</small></span>` +
+              `<span class="badge ${c.pending_balance > 0 ? "badge-red" : "badge-green"}">₹${Math.round(c.pending_balance || 0)}</span>` +
+              `</a>`
+          );
+        });
+        (prods || []).slice(0, 6).forEach((p) => {
+          items.push(
+            `<a href="/products/${p.id}" class="qs-result-item" data-spa-nav>` +
+              `<span>📦 <strong>${p.name}</strong> <small style="color:var(--text-muted);">#${p.item_number}</small></span>` +
+              `<span class="badge badge-blue">₹${Math.round(p.selling_price || 0)}</span>` +
+              `</a>`
+          );
+        });
+        resultsEl.innerHTML = items.length
+          ? items.join("")
+          : `<p class="subtitle" style="margin:0;">${userPref === "en" ? "No matching customers or products." : "సరిపోలే ఫలితాలు లేవు."}</p>`;
+      } catch (err) {
+        resultsEl.innerHTML = "";
+      }
+    }
+
+    toggle.addEventListener("click", () => setOpen(true));
+    if (closeBtn) closeBtn.addEventListener("click", () => setOpen(false));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) setOpen(false);
+    });
+    resultsEl.addEventListener("click", (e) => {
+      if (e.target.closest("a")) setOpen(false);
+    });
+    input.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => runSearch(input.value), 160);
+    });
+    if (micBtn) {
+      micBtn.addEventListener("click", () => {
+        dictateIntoTarget(micBtn, (spoken) => {
+          input.value = spoken;
+          runSearch(spoken);
+        });
+      });
+    }
+  }
+
+  function initSpaNavigation() {
+    const mainEl = document.getElementById("main-content");
+    if (!mainEl) return;
+
+    const scrollMap = {};
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("manashop_scroll_v1") || "{}");
+      Object.assign(scrollMap, saved);
+    } catch (e) { /* ignore */ }
+
+    function saveScroll() {
+      const key = window.location.pathname + window.location.search;
+      scrollMap[key] = mainEl.scrollTop;
+      try {
+        sessionStorage.setItem("manashop_scroll_v1", JSON.stringify(scrollMap));
+      } catch (e) { /* ignore */ }
+    }
+
+    let navBusy = false;
+    async function navigateTo(rawHref, pushState) {
+      if (navBusy) return;
+      let targetUrl;
+      try {
+        targetUrl = new URL(rawHref, window.location.origin);
+      } catch (e) {
+        window.location.href = rawHref;
+        return;
+      }
+      if (targetUrl.origin !== window.location.origin) {
+        window.location.href = rawHref;
+        return;
+      }
+
+      const currentPathSearch = window.location.pathname + window.location.search;
+      const targetPathSearch = targetUrl.pathname + targetUrl.search;
+      if (currentPathSearch === targetPathSearch && targetUrl.hash) {
+        const anchor = document.getElementById(targetUrl.hash.slice(1));
+        if (anchor) anchor.scrollIntoView({ behavior: "smooth" });
+        syncActiveNavigation(targetUrl.pathname, targetUrl.hash);
+        if (pushState) history.pushState({}, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
+        return;
+      }
+
+      saveScroll();
+      navBusy = true;
+      try {
+        const resp = await fetch(targetUrl.pathname + targetUrl.search, {
+          headers: { "X-Requested-With": "ManaShopSPA" },
+        });
+        if (!resp.ok || resp.url.includes("/login")) {
+          window.location.href = rawHref;
+          return;
+        }
+        const html = await resp.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const nextMain = doc.getElementById("main-content");
+        if (!nextMain) {
+          window.location.href = rawHref;
+          return;
+        }
+
+        mainEl.innerHTML = nextMain.innerHTML;
+        if (doc.title) document.title = doc.title;
+        if (pushState) {
+          history.pushState({}, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
+        }
+
+        syncActiveNavigation(targetUrl.pathname, targetUrl.hash);
+        runSwappedPageScripts(doc);
+        attachVoiceFieldButtons();
+        initDotsMenus();
+        initHeaderToggleLabels();
+        initSettingsSubnav();
+
+        if (targetUrl.hash) {
+          const anchor = document.getElementById(targetUrl.hash.slice(1));
+          if (anchor) anchor.scrollIntoView({ behavior: "auto" });
+          else mainEl.scrollTop = scrollMap[targetPathSearch] || 0;
+        } else {
+          mainEl.scrollTop = scrollMap[targetPathSearch] || 0;
+        }
+      } catch (err) {
+        window.location.href = rawHref;
+      } finally {
+        navBusy = false;
+      }
+    }
+
+    document.addEventListener("click", function (e) {
+      const link = e.target.closest("a[data-spa-nav]");
+      if (!link) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === "_blank") return;
+      const href = link.getAttribute("href");
+      if (!href) return;
+      e.preventDefault();
+      navigateTo(href, true);
+    });
+
+    window.addEventListener("popstate", function () {
+      navigateTo(window.location.href, false);
+    });
+  }
+
   function initMobileAppShell() {
     const moreBtn = document.getElementById("mobile-more-btn");
     const moreSheet = document.getElementById("mobile-more-sheet");
@@ -712,6 +951,12 @@
         e.stopPropagation();
         const open = profPop.classList.toggle("open");
         profBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      profPop.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("click", () => {
+          profPop.classList.remove("open");
+          profBtn.setAttribute("aria-expanded", "false");
+        });
       });
       document.addEventListener("click", function (e) {
         if (!e.target.closest(".mobile-profile-wrap")) {
@@ -757,6 +1002,8 @@
     attachVoiceFieldButtons();
     initDotsMenus();
     initMobileAppShell();
+    initQuickSearch();
+    initSpaNavigation();
     initHeaderToggleLabels();
     initSettingsSubnav();
   });

@@ -8,10 +8,10 @@
   <title>{% block title %}{{ shop['shop_name'] }} - {{ t("మన షాప్", "Mana Shop") }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body class="{{ 'app-shell' if g.user else 'auth-shell' }}">
   {% if g.user %}
   <header class="topbar">
-    <a href="{{ url_for('dashboard') }}" class="brand">
+    <a href="{{ url_for('dashboard') }}" class="brand" data-spa-nav>
       <span class="brand-logo">🏪</span>
       <span>
         {% if shop['show_header_shop_details'] %}
@@ -25,74 +25,90 @@
       </span>
     </a>
 
-    <div class="mobile-header-actions">
-      <button type="button" class="mobile-mic-btn" data-mic-btn aria-label="{{ t('మాట్లాడండి', 'Speak') }}">🎤</button>
+    <div class="header-right">
+      <button type="button" class="header-icon-btn" id="quick-search-toggle" title="{{ t('వెతకండి', 'Search') }}" aria-label="{{ t('వెతకండి', 'Search') }}">🔍</button>
+      <button type="button" class="header-icon-btn header-mic-btn" data-mic-btn title="{{ t('మాట్లాడండి', 'Speak') }}" aria-label="{{ t('మాట్లాడండి', 'Speak') }}">🎤</button>
       <div class="mobile-profile-wrap">
-        <button type="button" class="mobile-profile-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="{{ t('ప్రొఫైల్', 'Profile') }}">👤</button>
+        <button type="button" class="header-icon-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="{{ t('ప్రొఫైల్', 'Profile') }}">👤</button>
         <div class="mobile-profile-popover" id="mobile-profile-popover">
           <div class="mobile-profile-name">👤 {{ g.user['full_name'] }}</div>
-          <a href="{{ url_for('admin_page') }}" class="dots-item">⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</a>
+          <a href="{{ url_for('admin_page') }}" class="dots-item" data-spa-nav>⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</a>
           <a href="{{ url_for('logout') }}" class="dots-item dots-item-danger">🚪 {{ t("లాగౌట్", "Logout") }}</a>
         </div>
       </div>
-    </div>
-
-    <div class="nav-drawer" id="main-nav-drawer">
-      <nav class="nav-links" aria-label="Main Navigation">
-        <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">🏠 {{ t("హోమ్", "Home") }}</a>
-        <a href="{{ url_for('sales_page') }}" class="{% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">🧾 {{ t("అమ్మకాలు", "Sales") }}</a>
-        <a href="{{ url_for('customers_page') }}" class="{% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">👥 {{ t("కస్టమర్లు", "Customers") }}</a>
-        <a href="{{ url_for('villages_page') }}" class="{% if request.endpoint == 'villages_page' %}active{% endif %}">🏘️ {{ t("గ్రామాలు", "Villages") }}</a>
-        <a href="{{ url_for('products_page') }}" class="{% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">📦 {{ t("సరుకు", "Stock") }}</a>
-        <a href="{{ url_for('reports_page') }}" class="{% if request.endpoint == 'reports_page' %}active{% endif %}">📊 {{ t("లాభం", "Reports") }}</a>
-        <a href="{{ url_for('admin_page') }}" class="{% if request.endpoint == 'admin_page' %}active{% endif %}">⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</a>
-      </nav>
-
-      <div class="user-pill">
-        <span class="user-chip">👤 {{ g.user['full_name'] }}</span>
-        <a href="{{ url_for('logout') }}" class="btn-logout">{{ t("లాగౌట్", "Logout") }}</a>
-      </div>
+      <span class="user-chip desktop-only">👤 {{ g.user['full_name'] }}</span>
+      <a href="{{ url_for('logout') }}" class="btn-logout desktop-only">{{ t("లాగౌట్", "Logout") }}</a>
     </div>
   </header>
   {% endif %}
 
-  <main class="container">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-      <div class="flash-stack">
-        {% for category, message in messages %}
-          <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-      </div>
-      {% endif %}
-    {% endwith %}
+  <div class="app-workspace">
+    {% if g.user %}
+    <aside class="app-sidebar no-print" id="main-nav-drawer" aria-label="Desktop Navigation">
+      <nav class="sidebar-links" aria-label="Main Navigation">
+        <a href="{{ url_for('dashboard') }}" data-spa-nav data-nav-key="dashboard" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <span class="snav-ico">🏠</span><span>{{ t("హోమ్", "Home") }}</span>
+        </a>
+        <a href="{{ url_for('products_page') }}" data-spa-nav data-nav-key="products" class="{% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
+          <span class="snav-ico">📦</span><span>{{ t("సరుకు", "Products") }}</span>
+        </a>
+        <a href="{{ url_for('sales_page') }}" data-spa-nav data-nav-key="sales" class="{% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
+          <span class="snav-ico">₹</span><span>{{ t("అమ్మకాలు", "Sales") }}</span>
+        </a>
+        <a href="{{ url_for('customers_page') }}" data-spa-nav data-nav-key="customers" class="{% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
+          <span class="snav-ico">👥</span><span>{{ t("కస్టమర్లు", "Customers") }}</span>
+        </a>
+        <div class="sidebar-divider"></div>
+        <a href="{{ url_for('villages_page') }}" data-spa-nav data-nav-key="villages" class="{% if request.endpoint == 'villages_page' %}active{% endif %}">
+          <span class="snav-ico">🏘️</span><span>{{ t("గ్రామాలు", "Villages") }}</span>
+        </a>
+        <a href="{{ url_for('reports_page') }}" data-spa-nav data-nav-key="reports" class="{% if request.endpoint == 'reports_page' %}active{% endif %}">
+          <span class="snav-ico">📊</span><span>{{ t("లాభం", "Reports") }}</span>
+        </a>
+        <a href="{{ url_for('admin_page') }}" data-spa-nav data-nav-key="settings" class="{% if request.endpoint == 'admin_page' %}active{% endif %}">
+          <span class="snav-ico">⚙️</span><span>{{ t("సెట్టింగ్స్", "Settings") }}</span>
+        </a>
+        <a href="{{ url_for('admin_page') }}#sec-backup-restore" data-spa-nav data-nav-key="backup">
+          <span class="snav-ico">💾</span><span>{{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</span>
+        </a>
+      </nav>
+    </aside>
+    {% endif %}
 
-    {% block content %}{% endblock %}
-  </main>
+    <main class="container" id="main-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 
   {% if g.user %}
-  <button type="button" class="floating-mic no-print" data-mic-btn title="{{ t('మాట్లాడండి', 'Speak') }}">
-    🎤 {{ t("మాట్లాడండి", "Speak") }}
-  </button>
-
   <nav class="mobile-bottom-nav no-print" aria-label="Mobile Bottom Navigation">
-    <a href="{{ url_for('dashboard') }}" class="mnav-tab {% if request.endpoint == 'dashboard' %}active{% endif %}">
+    <a href="{{ url_for('dashboard') }}" data-spa-nav data-nav-key="dashboard" class="mnav-tab {% if request.endpoint == 'dashboard' %}active{% endif %}">
       <span class="mnav-ico">🏠</span>
       <span>{{ t("హోమ్", "Home") }}</span>
     </a>
-    <a href="{{ url_for('sales_page') }}" class="mnav-tab {% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
+    <a href="{{ url_for('products_page') }}" data-spa-nav data-nav-key="products" class="mnav-tab {% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
+      <span class="mnav-ico">📦</span>
+      <span>{{ t("సరుకు", "Products") }}</span>
+    </a>
+    <a href="{{ url_for('sales_page') }}" data-spa-nav data-nav-key="sales" class="mnav-tab {% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
       <span class="mnav-ico">₹</span>
       <span>{{ t("అమ్మకాలు", "Sales") }}</span>
     </a>
-    <a href="{{ url_for('customers_page') }}" class="mnav-tab {% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
+    <a href="{{ url_for('customers_page') }}" data-spa-nav data-nav-key="customers" class="mnav-tab {% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
       <span class="mnav-ico">👥</span>
       <span>{{ t("కస్టమర్లు", "Customers") }}</span>
     </a>
-    <a href="{{ url_for('products_page') }}" class="mnav-tab {% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
-      <span class="mnav-ico">📦</span>
-      <span>{{ t("సరుకు", "Stock") }}</span>
-    </a>
-    <button type="button" id="mobile-more-btn" class="mnav-tab {% if request.endpoint in ('villages_page', 'reports_page', 'admin_page') %}active{% endif %}" aria-expanded="false" aria-controls="mobile-more-sheet">
+    <button type="button" id="mobile-more-btn" data-nav-key="more" class="mnav-tab {% if request.endpoint in ('villages_page', 'reports_page', 'admin_page') %}active{% endif %}" aria-expanded="false" aria-controls="mobile-more-sheet">
       <span class="mnav-ico">⋯</span>
       <span>{{ t("మరిన్ని", "More") }}</span>
     </button>
@@ -105,22 +121,38 @@
         <button type="button" class="more-sheet-close" id="mobile-more-close" aria-label="Close">✖</button>
       </div>
       <div class="more-sheet-grid">
-        <a href="{{ url_for('villages_page') }}" class="more-sheet-item {% if request.endpoint == 'villages_page' %}active{% endif %}">
+        <a href="{{ url_for('villages_page') }}" data-spa-nav data-nav-key="villages" class="more-sheet-item {% if request.endpoint == 'villages_page' %}active{% endif %}">
           <span class="more-sheet-ico">🏘️</span>
           <span>{{ t("గ్రామాలు", "Villages") }}</span>
         </a>
-        <a href="{{ url_for('reports_page') }}" class="more-sheet-item {% if request.endpoint == 'reports_page' %}active{% endif %}">
+        <a href="{{ url_for('reports_page') }}" data-spa-nav data-nav-key="reports" class="more-sheet-item {% if request.endpoint == 'reports_page' %}active{% endif %}">
           <span class="more-sheet-ico">📊</span>
           <span>{{ t("లాభం రిపోర్ట్", "Reports") }}</span>
         </a>
-        <a href="{{ url_for('admin_page') }}" class="more-sheet-item {% if request.endpoint == 'admin_page' %}active{% endif %}">
+        <a href="{{ url_for('admin_page') }}" data-spa-nav data-nav-key="settings" class="more-sheet-item {% if request.endpoint == 'admin_page' %}active{% endif %}">
           <span class="more-sheet-ico">⚙️</span>
           <span>{{ t("సెట్టింగ్స్", "Settings") }}</span>
         </a>
-        <a href="{{ url_for('admin_page') }}#sec-backup-restore" class="more-sheet-item">
+        <a href="{{ url_for('admin_page') }}#sec-backup-restore" data-spa-nav data-nav-key="backup" class="more-sheet-item">
           <span class="more-sheet-ico">💾</span>
           <span>{{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</span>
         </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop no-print" id="quick-search-modal">
+    <div class="modal-card">
+      <div class="more-sheet-head" style="margin-bottom:10px;">
+        <strong style="font-size:1.08rem;">🔍 {{ t("త్వరిత శోధన (కస్టమర్లు & వస్తువులు)", "Quick Search (Customers & Products)") }}</strong>
+        <button type="button" class="more-sheet-close" id="qs-close" aria-label="Close">✖</button>
+      </div>
+      <div class="voice-field-wrap" style="margin-bottom:12px;">
+        <input type="text" id="qs-input" data-no-voice placeholder="{{ t('పేరు, ఊరు, #001 లేదా వస్తువు...', 'Type or speak customer, village, #001, or product...') }}">
+        <button type="button" class="voice-field-btn" id="qs-mic" title="{{ t('మాట్లాడండి', 'Speak') }}">🎤</button>
+      </div>
+      <div id="qs-results" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+        <p class="subtitle" style="margin:0;">{{ t("వెతకడానికి టైప్ చేయండి లేదా మైక్ నొక్కండి.", "Type or tap mic to search customers & products.") }}</p>
       </div>
     </div>
   </div>

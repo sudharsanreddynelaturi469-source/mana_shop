@@ -734,6 +734,7 @@ class ManaShopTests(unittest.TestCase):
         self.assertNotIn("Sri Balaji Kirana", header_off)
         self.assertNotIn("9900112233", header_off)
         self.assertIn('id="main-nav-drawer"', home_off)
+        self.assertIn('id="quick-search-toggle"', home_off)
         self.assertIn('id="mobile-profile-toggle"', home_off)
         self.assertIn('id="mobile-more-btn"', home_off)
         self.assertIn('id="mobile-more-sheet"', home_off)

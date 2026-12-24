@@ -8,21 +8,34 @@
   <title>Mana Shop (మన షాప్) — Shop Inventory, Sales, Profit &amp; Appu</title>
   <link rel="stylesheet" href="./static/css/style.css">
 </head>
-<body>
+<body class="app-shell">
   <header class="topbar" id="topbar"></header>
 
-  <main class="container">
-    <div id="flash-area" class="flash-stack"></div>
-    <div id="app-root"></div>
-  </main>
-
-  <button type="button" class="floating-mic no-print" id="floating-mic-btn" data-mic-btn title="Speak">
-    🎤 <span id="floating-mic-label">మాట్లాడండి / Speak</span>
-  </button>
+  <div class="app-workspace">
+    <aside class="app-sidebar no-print" id="app-sidebar" aria-label="Desktop Navigation"></aside>
+    <main class="container" id="main-content">
+      <div id="flash-area" class="flash-stack"></div>
+      <div id="app-root"></div>
+    </main>
+  </div>
 
   <nav class="mobile-bottom-nav no-print" id="mobile-bottom-nav" aria-label="Mobile Bottom Navigation"></nav>
 
   <div class="more-sheet-backdrop no-print" id="mobile-more-sheet"></div>
+
+  <div class="modal-backdrop no-print" id="quick-search-modal">
+    <div class="modal-card">
+      <div class="more-sheet-head" style="margin-bottom:10px;">
+        <strong style="font-size:1.08rem;" id="qs-title">🔍 Quick Search</strong>
+        <button type="button" class="more-sheet-close" id="qs-close" aria-label="Close">✖</button>
+      </div>
+      <div class="voice-field-wrap" style="margin-bottom:12px;">
+        <input type="text" id="qs-input" data-no-mic placeholder="Search customers, villages, or products...">
+        <button type="button" class="voice-field-btn" id="qs-mic" title="Speak">🎤</button>
+      </div>
+      <div id="qs-results" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
 
   <div class="modal-backdrop no-print" id="voice-modal">
     <div class="modal-card">
