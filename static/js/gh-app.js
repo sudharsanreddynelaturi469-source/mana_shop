@@ -1523,10 +1523,9 @@
     root.innerHTML = `
       <section class="voice-hero">
         <div class="voice-hero-top">
-          <button type="button" class="mic-big-btn" data-mic-btn title="Speak">🎤</button>
           <div>
-            <h2 style="margin:0 0 4px;">${esc(t("మన షాప్ — వాయిస్ అసిస్టెంట్", "Mana Shop — Voice Assistant"))}</h2>
-            <p class="subtitle" style="margin:0;">${esc(t("మైక్ బటన్ నొక్కి తెలుగులో లేదా ఇంగ్లీష్‌లో సహజంగా మాట్లాడండి. సేవ్ చేసే ముందు వివరాలు చదివి వినిపిస్తాము.", "Tap the mic and speak naturally in Telugu or English. Readback confirmation appears before saving."))}</p>
+            <h2 style="margin:0 0 4px;">🎤 ${esc(t("మన షాప్ — వాయిస్ అసిస్టెంట్", "Mana Shop — Voice Assistant"))}</h2>
+            <p class="subtitle" style="margin:0;">${esc(t("పైనున్న 🎤 మైక్ బటన్ నొక్కి తెలుగులో లేదా ఇంగ్లీష్‌లో సహజంగా మాట్లాడండి. సేవ్ చేసే ముందు వివరాలు చదివి వినిపిస్తాము.", "Tap the 🎤 mic at the top and speak naturally in Telugu or English. Readback confirmation appears before saving."))}</p>
           </div>
         </div>
         <div class="voice-text-row">

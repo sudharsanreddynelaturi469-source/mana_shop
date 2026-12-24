@@ -739,6 +739,7 @@ class ManaShopTests(unittest.TestCase):
         self.assertIn('id="mobile-more-btn"', home_off)
         self.assertIn('id="mobile-more-sheet"', home_off)
         self.assertIn("#sec-backup-restore", home_off)
+        self.assertEqual(home_off.count("data-mic-btn"), 1)
 
         # 2. Turn ON top-left shop details toggle in Settings & edit phone/name
         self.client.post(

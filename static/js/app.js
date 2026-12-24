@@ -214,13 +214,16 @@
     rec.start();
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function initDashboardVoiceControls() {
     document.querySelectorAll("[data-mic-btn]").forEach((btn) => {
+      if (btn.dataset.micBound === "1") return;
+      btn.dataset.micBound = "1";
       btn.addEventListener("click", startListening);
     });
 
     const voiceForm = document.getElementById("voice-text-form");
-    if (voiceForm) {
+    if (voiceForm && voiceForm.dataset.voiceBound !== "1") {
+      voiceForm.dataset.voiceBound = "1";
       voiceForm.addEventListener("submit", function (e) {
         e.preventDefault();
         const input = document.getElementById("voice-text-input");
@@ -229,10 +232,16 @@
     }
 
     document.querySelectorAll("[data-voice-chip]").forEach((chip) => {
+      if (chip.dataset.chipBound === "1") return;
+      chip.dataset.chipBound = "1";
       chip.addEventListener("click", function () {
         processTranscript(this.getAttribute("data-voice-chip"));
       });
     });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initDashboardVoiceControls();
 
     const vmConfirm = document.getElementById("vm-confirm");
     if (vmConfirm) vmConfirm.addEventListener("click", confirmPendingVoice);
@@ -888,6 +897,7 @@
 
         syncActiveNavigation(targetUrl.pathname, targetUrl.hash);
         runSwappedPageScripts(doc);
+        initDashboardVoiceControls();
         attachVoiceFieldButtons();
         initDotsMenus();
         initHeaderToggleLabels();
