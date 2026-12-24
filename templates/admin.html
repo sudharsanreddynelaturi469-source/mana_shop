@@ -3,13 +3,29 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>⚙️ {{ t("సెట్టింగ్స్, యజమాని వివరాలు & బ్యాకప్", "Settings, Shop Owner Info & Backup") }}</h1>
-    <p class="subtitle">{{ t("షాప్ యజమాని వివరాలు, భాష, కుటుంబ లాగిన్‌లు మరియు డేటాబేస్ బ్యాకప్.", "Configure Shop & Owner details shown on bills, language preferences, family logins, and backups.") }}</p>
+    <h1>⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</h1>
+    <p class="subtitle">{{ t("షాప్ వివరాలు, భాష, భద్రత, కుటుంబ ఖాతాలు మరియు బ్యాకప్‌ను స్పష్టంగా వేర్వేరు విభాగాలలో నిర్వహించండి.", "Manage Shop Profile, Language, Security, Family Accounts, and Backup & Restore.") }}</p>
   </div>
 </div>
 
-<div class="card" id="shop-owner">
-  <h2>🏪 {{ t("షాప్ మరియు యజమాని వివరాలు (కస్టమర్ బిల్లులపై కనిపిస్తాయి)", "Shop & Owner Details (Shown on Customer Appu Bills)") }}</h2>
+<div class="settings-subnav" role="tablist" aria-label="{{ t('సెట్టింగ్స్ విభాగాలు', 'Settings Sections') }}">
+  <button type="button" class="settings-pill active" data-settings-filter="all">{{ t("అన్నీ చూపించు", "All Sections") }}</button>
+  <button type="button" class="settings-pill" data-settings-filter="sec-shop-profile">1. 🏪 {{ t("షాప్ ప్రొఫైల్", "Shop Profile") }}</button>
+  <button type="button" class="settings-pill" data-settings-filter="sec-language">2. 🌐 {{ t("భాష", "Language") }}</button>
+  <button type="button" class="settings-pill" data-settings-filter="sec-security">3. 🔐 {{ t("పాస్‌వర్డ్ & భద్రత", "Password & Security") }}</button>
+  <button type="button" class="settings-pill" data-settings-filter="sec-family">4. 👨‍👩‍👧‍👦 {{ t("కుటుంబ ఖాతాలు", "Family Accounts") }}</button>
+  <button type="button" class="settings-pill" data-settings-filter="sec-backup-restore">5. 💾 {{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</button>
+</div>
+
+<!-- 1. Shop Profile -->
+<section class="card settings-section" id="sec-shop-profile" data-settings-sec="sec-shop-profile">
+  <div class="settings-section-head" id="shop-owner">
+    <span class="settings-num">1</span>
+    <div>
+      <h2>🏪 {{ t("షాప్ ప్రొఫైల్", "Shop Profile") }}</h2>
+      <p class="subtitle" style="margin:2px 0 0;">{{ t("షాప్ మరియు యజమాని వివరాలు (కస్టమర్ బిల్లులపై కనిపిస్తాయి).", "Shop name, owner info, and header display toggle (printed on customer bills).") }}</p>
+    </div>
+  </div>
   <form method="post" action="{{ url_for('admin_update_shop') }}">
     <div class="form-grid">
       <div class="form-group">
@@ -48,145 +64,66 @@
       </label>
     </div>
 
-    <button type="submit" class="btn" style="margin-top:14px;">💾 {{ t("షాప్ & యజమాని వివరాలు సేవ్ చేయి", "Save Shop & Owner Details") }}</button>
+    <button type="submit" class="btn" style="margin-top:14px;">💾 {{ t("షాప్ & యజమాని వివరాలు సేవ్ చేయి", "Save Shop Profile") }}</button>
   </form>
-</div>
+</section>
 
-<div class="grid-2">
-  <div class="card">
-    <h2>🌐 {{ t("భాష ఎంపిక", "Language Preference") }}</h2>
-    <p class="subtitle">{{ t("ప్రతి కుటుంబ సభ్యుడు తమకు అనుకూలమైన భాషను ఎంచుకోవచ్చు.", "Each family member can choose Telugu + English, English Only, or Telugu Only.") }}</p>
-    <form method="post" action="{{ url_for('change_own_language') }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
-      <div class="form-group" style="flex:1 1 220px;">
-        <label>{{ t("మీ భాష", "Your Language") }}</label>
-        <select name="language_pref">
-          <option value="both" {% if g.user['language_pref'] == 'both' %}selected{% endif %}>Telugu + English (తెలుగు + English)</option>
-          <option value="en" {% if g.user['language_pref'] == 'en' %}selected{% endif %}>English Only</option>
-          <option value="te" {% if g.user['language_pref'] == 'te' %}selected{% endif %}>తెలుగు మాత్రమే (Telugu Only)</option>
-        </select>
-      </div>
-      <button type="submit" class="btn">{{ t("సేవ్ చేయి", "Save Language") }}</button>
-    </form>
-  </div>
-
-  <div class="card">
-    <h2>🔑 {{ t("పాస్‌వర్డ్ మార్చు", "Change Your Password") }}</h2>
-    <form method="post" action="{{ url_for('change_own_password') }}">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>{{ t("ప్రస్తుత పాస్‌వర్డ్", "Current Password") }}</label>
-          <input type="password" name="current_password" required>
-        </div>
-        <div class="form-group">
-          <label>{{ t("కొత్త పాస్‌వర్డ్", "New Password") }}</label>
-          <input type="password" name="new_password" minlength="6" required>
-        </div>
-      </div>
-      <button type="submit" class="btn" style="margin-top:12px;">🔒 {{ t("పాస్‌వర్డ్ అప్‌డేట్ చేయి", "Update Password") }}</button>
-    </form>
-  </div>
-</div>
-
-<div class="card">
-  <h2>💾 {{ t("డేటాబేస్ బ్యాకప్", "Database Backup") }}</h2>
-  <p class="subtitle">{{ t("మీ షాప్ ఖాతాల భద్రత కోసం క్రమం తప్పకుండా బ్యాకప్ డౌన్‌లోడ్ చేసుకోండి.", "Download a full SQLite backup file (.db) or save a snapshot in the backups folder.") }}</p>
-  <div style="display:flex; flex-wrap:wrap; gap:10px;">
-    <form method="post" action="{{ url_for('create_local_backup') }}" style="margin:0;">
-      <button type="submit" class="btn">{{ t("లోకల్ బ్యాకప్ తీయి", "Create Local Backup") }}</button>
-    </form>
-    <a class="btn btn-secondary" href="{{ url_for('download_backup') }}">⬇️ {{ t("బ్యాకప్ డౌన్‌లోడ్ (.db)", "Download Backup (.db)") }}</a>
-  </div>
-  {% if backups %}
-    <ul style="margin-top:14px; padding-left:20px; font-size:0.88rem; color:var(--text-secondary);">
-      {% for b in backups %}<li><code>{{ b }}</code></li>{% endfor %}
-    </ul>
-  {% endif %}
-</div>
-
-<div class="card" id="restore-bin">
-  <h2>♻️ {{ t("తొలగించిన గ్రామాలు & కస్టమర్లను తిరిగి పొందండి (30 రోజుల లోపు)", "30-Day Restore Bin (Deleted Villages & Customers)") }}</h2>
-  <p class="subtitle">{{ t("తొలగించిన గ్రామాలు లేదా కస్టమర్లను 30 రోజుల లోపు ఇక్కడ నుండి తిరిగి పునరుద్ధరించవచ్చు.", "Restore any deleted village or customer within 30 days with all their bills and Appu history intact.") }}</p>
-
-  <div class="grid-2">
+<!-- 2. Language Preferences -->
+<section class="card settings-section" id="sec-language" data-settings-sec="sec-language">
+  <div class="settings-section-head">
+    <span class="settings-num">2</span>
     <div>
-      <h3 style="font-size:1rem;">🏘️ {{ t("తొలగించిన గ్రామాలు", "Deleted Villages") }} ({{ deleted_records.deleted_villages | length }})</h3>
-      {% if deleted_records.deleted_villages %}
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{{ t("గ్రామం", "Village") }}</th>
-              <th>{{ t("కస్టమర్లు", "Customers") }}</th>
-              <th>{{ t("మిగిలిన రోజులు", "Days Left") }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for dv in deleted_records.deleted_villages %}
-            <tr>
-              <td>
-                <strong>{{ dv.village_name }}</strong>
-                <div class="subtitle" style="font-size:0.78rem;">{{ dv.deleted_at | dmy_dt }}</div>
-              </td>
-              <td>{{ dv.customer_count }}</td>
-              <td><span class="badge badge-amber">{{ dv.days_left }} {{ t("రోజులు", "days") }}</span></td>
-              <td>
-                <form method="post" action="{{ url_for('restore_village_route', deleted_village_id=dv.id) }}" style="margin:0;">
-                  <button type="submit" class="btn btn-sm">♻️ {{ t("పునరుద్ధరించు", "Restore") }}</button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-        <p class="subtitle">{{ t("తొలగించిన గ్రామాలు లేవు.", "No deleted villages in the last 30 days.") }}</p>
-      {% endif %}
-    </div>
-
-    <div>
-      <h3 style="font-size:1rem;">👥 {{ t("తొలగించిన కస్టమర్లు", "Deleted Customers") }} ({{ deleted_records.deleted_customers | length }})</h3>
-      {% if deleted_records.deleted_customers %}
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{{ t("కస్టమర్", "Customer") }}</th>
-              <th>{{ t("బాకీ", "Pending") }}</th>
-              <th>{{ t("మిగిలిన రోజులు", "Days Left") }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for dc in deleted_records.deleted_customers %}
-            <tr>
-              <td>
-                <span class="serial-pill">#{{ dc.serial_number }}</span> <strong>{{ dc.name }}</strong>
-                <div class="subtitle" style="font-size:0.78rem;">{{ dc.village }} · {{ dc.deleted_at | dmy_dt }}</div>
-              </td>
-              <td>{{ dc.pending_balance | inr }}</td>
-              <td><span class="badge badge-amber">{{ dc.days_left }} {{ t("రోజులు", "days") }}</span></td>
-              <td>
-                <form method="post" action="{{ url_for('restore_customer_route', customer_id=dc.id) }}" style="margin:0;">
-                  <button type="submit" class="btn btn-sm">♻️ {{ t("పునరుద్ధరించు", "Restore") }}</button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-        <p class="subtitle">{{ t("తొలగించిన కస్టమర్లు లేవు.", "No deleted customers in the last 30 days.") }}</p>
-      {% endif %}
+      <h2>🌐 {{ t("భాష ఎంపికలు", "Language Preferences") }}</h2>
+      <p class="subtitle" style="margin:2px 0 0;">{{ t("ప్రతి కుటుంబ సభ్యుడు తమకు అనుకూలమైన భాషను ఎంచుకోవచ్చు.", "Choose Telugu + English, English Only, or Telugu Only for labels and voice readback.") }}</p>
     </div>
   </div>
-</div>
+  <form method="post" action="{{ url_for('change_own_language') }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+    <div class="form-group" style="flex:1 1 260px; max-width:420px;">
+      <label>{{ t("మీ భాష", "Your Language") }}</label>
+      <select name="language_pref">
+        <option value="both" {% if g.user['language_pref'] == 'both' %}selected{% endif %}>Telugu + English (తెలుగు + English)</option>
+        <option value="en" {% if g.user['language_pref'] == 'en' %}selected{% endif %}>English Only</option>
+        <option value="te" {% if g.user['language_pref'] == 'te' %}selected{% endif %}>తెలుగు మాత్రమే (Telugu Only)</option>
+      </select>
+    </div>
+    <button type="submit" class="btn">💾 {{ t("భాష సేవ్ చేయి", "Save Language") }}</button>
+  </form>
+</section>
 
-{% if g.user["role"] == "admin" %}
-<div class="card">
-  <h2>👨‍👩‍👧‍👦 {{ t("కుటుంబ సభ్యుల ఖాతాలు (అడ్మిన్ మాత్రమే)", "Family / Staff Accounts (Admin Only)") }}</h2>
+<!-- 3. Password & Security -->
+<section class="card settings-section" id="sec-security" data-settings-sec="sec-security">
+  <div class="settings-section-head">
+    <span class="settings-num">3</span>
+    <div>
+      <h2>🔐 {{ t("పాస్‌వర్డ్ & భద్రత", "Password & Security") }}</h2>
+      <p class="subtitle" style="margin:2px 0 0;">{{ t("మీ లాగిన్ ఖాతా పాస్‌వర్డ్‌ను ఎప్పుడైనా మార్చుకోండి.", "Update your private account password to keep shop records secure.") }}</p>
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('change_own_password') }}">
+    <div class="form-grid" style="max-width:620px;">
+      <div class="form-group">
+        <label>{{ t("ప్రస్తుత పాస్‌వర్డ్", "Current Password") }}</label>
+        <input type="password" name="current_password" required>
+      </div>
+      <div class="form-group">
+        <label>{{ t("కొత్త పాస్‌వర్డ్", "New Password") }}</label>
+        <input type="password" name="new_password" minlength="6" required>
+      </div>
+    </div>
+    <button type="submit" class="btn" style="margin-top:12px;">🔒 {{ t("పాస్‌వర్డ్ అప్‌డేట్ చేయి", "Update Password") }}</button>
+  </form>
+</section>
+
+<!-- 4. Family Accounts -->
+<section class="card settings-section" id="sec-family" data-settings-sec="sec-family">
+  <div class="settings-section-head">
+    <span class="settings-num">4</span>
+    <div>
+      <h2>👨‍👩‍👧‍👦 {{ t("కుటుంబ ఖాతాలు", "Family Accounts") }}</h2>
+      <p class="subtitle" style="margin:2px 0 0;">{{ t("అధికృత కుటుంబ సభ్యుల లాగిన్ ఖాతాలను నిర్వహించండి (అడ్మిన్ మాత్రమే).", "Manage private logins for 2–3 authorized family members (Admin only).") }}</p>
+    </div>
+  </div>
+  {% if g.user["role"] == "admin" %}
   <form method="post" action="{{ url_for('admin_add_user') }}" style="margin-bottom:18px;">
     <div class="form-grid" style="align-items:end;">
       <div class="form-group">
@@ -268,6 +205,118 @@
       </tbody>
     </table>
   </div>
-</div>
-{% endif %}
+  {% else %}
+    <p class="subtitle">{{ t("కుటుంబ ఖాతాలను నిర్వహించడానికి అడ్మిన్ అనుమతి అవసరం.", "Only the shop Admin account can add or manage family member accounts.") }}</p>
+  {% endif %}
+</section>
+
+<!-- 5. Backup & Restore -->
+<section class="card settings-section" id="sec-backup-restore" data-settings-sec="sec-backup-restore">
+  <div class="settings-section-head">
+    <span class="settings-num">5</span>
+    <div>
+      <h2>💾 {{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</h2>
+      <p class="subtitle" style="margin:2px 0 0;">{{ t("డేటాబేస్ బ్యాకప్‌లు మరియు 30 రోజులలోపు తొలగించిన గ్రామాలు/కస్టమర్ల పునరుద్ధరణ.", "SQLite database backups and 30-day Restore Bin for deleted villages & customers.") }}</p>
+    </div>
+  </div>
+
+  <div style="margin-bottom:8px;">
+    <h3 style="font-size:1.02rem; margin-bottom:6px;">{{ t("డేటాబేస్ బ్యాకప్", "Database Backup") }}</h3>
+    <p class="subtitle" style="margin-bottom:10px;">{{ t("మీ షాప్ ఖాతాల భద్రత కోసం క్రమం తప్పకుండా బ్యాకప్ డౌన్‌లోడ్ చేసుకోండి.", "Download a full SQLite backup file (.db) or save a snapshot in the backups folder.") }}</p>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <form method="post" action="{{ url_for('create_local_backup') }}" style="margin:0;">
+        <button type="submit" class="btn">{{ t("లోకల్ బ్యాకప్ తీయి", "Create Local Backup") }}</button>
+      </form>
+      <a class="btn btn-secondary" href="{{ url_for('download_backup') }}">⬇️ {{ t("బ్యాకప్ డౌన్‌లోడ్ (.db)", "Download Backup (.db)") }}</a>
+    </div>
+    {% if backups %}
+      <ul style="margin-top:14px; padding-left:20px; font-size:0.88rem; color:var(--text-secondary);">
+        {% for b in backups %}<li><code>{{ b }}</code></li>{% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+
+  <hr class="settings-divider">
+
+  <div id="restore-bin">
+    <h3 style="font-size:1.02rem; margin-bottom:6px;">♻️ {{ t("30 రోజుల రిస్టోర్ బిన్ (తొలగించిన గ్రామాలు & కస్టమర్లు)", "30-Day Restore Bin (Deleted Villages & Customers)") }}</h3>
+    <p class="subtitle" style="margin-bottom:12px;">{{ t("తొలగించిన గ్రామాలు లేదా కస్టమర్లను 30 రోజుల లోపు ఇక్కడ నుండి తిరిగి పునరుద్ధరించవచ్చు.", "Restore any deleted village or customer within 30 days with all their bills and Appu history intact.") }}</p>
+
+    <div class="grid-2">
+      <div>
+        <h4 style="font-size:0.95rem; margin:0 0 8px;">🏘️ {{ t("తొలగించిన గ్రామాలు", "Deleted Villages") }} ({{ deleted_records.deleted_villages | length }})</h4>
+        {% if deleted_records.deleted_villages %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t("గ్రామం", "Village") }}</th>
+                <th>{{ t("కస్టమర్లు", "Customers") }}</th>
+                <th>{{ t("మిగిలిన రోజులు", "Days Left") }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for dv in deleted_records.deleted_villages %}
+              <tr>
+                <td>
+                  <strong>{{ dv.village_name }}</strong>
+                  <div class="subtitle" style="font-size:0.78rem;">{{ dv.deleted_at | dmy_dt }}</div>
+                </td>
+                <td>{{ dv.customer_count }}</td>
+                <td><span class="badge badge-amber">{{ dv.days_left }} {{ t("రోజులు", "days") }}</span></td>
+                <td>
+                  <form method="post" action="{{ url_for('restore_village_route', deleted_village_id=dv.id) }}" style="margin:0;">
+                    <button type="submit" class="btn btn-sm">♻️ {{ t("పునరుద్ధరించు", "Restore") }}</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="subtitle">{{ t("తొలగించిన గ్రామాలు లేవు.", "No deleted villages in the last 30 days.") }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <h4 style="font-size:0.95rem; margin:0 0 8px;">👥 {{ t("తొలగించిన కస్టమర్లు", "Deleted Customers") }} ({{ deleted_records.deleted_customers | length }})</h4>
+        {% if deleted_records.deleted_customers %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t("కస్టమర్", "Customer") }}</th>
+                <th>{{ t("బాకీ", "Pending") }}</th>
+                <th>{{ t("మిగిలిన రోజులు", "Days Left") }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for dc in deleted_records.deleted_customers %}
+              <tr>
+                <td>
+                  <span class="serial-pill">#{{ dc.serial_number }}</span> <strong>{{ dc.name }}</strong>
+                  <div class="subtitle" style="font-size:0.78rem;">{{ dc.village }} · {{ dc.deleted_at | dmy_dt }}</div>
+                </td>
+                <td>{{ dc.pending_balance | inr }}</td>
+                <td><span class="badge badge-amber">{{ dc.days_left }} {{ t("రోజులు", "days") }}</span></td>
+                <td>
+                  <form method="post" action="{{ url_for('restore_customer_route', customer_id=dc.id) }}" style="margin:0;">
+                    <button type="submit" class="btn btn-sm">♻️ {{ t("పునరుద్ధరించు", "Restore") }}</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="subtitle">{{ t("తొలగించిన కస్టమర్లు లేవు.", "No deleted customers in the last 30 days.") }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}

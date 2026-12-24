@@ -712,11 +712,31 @@
     });
   }
 
+  function initSettingsSubnav() {
+    const pills = document.querySelectorAll("[data-settings-filter]");
+    const sections = document.querySelectorAll("[data-settings-sec]");
+    if (!pills.length || !sections.length) return;
+    pills.forEach((pill) => {
+      pill.addEventListener("click", function () {
+        const target = pill.getAttribute("data-settings-filter");
+        pills.forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        sections.forEach((sec) => {
+          sec.style.display =
+            target === "all" || sec.getAttribute("data-settings-sec") === target
+              ? ""
+              : "none";
+        });
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     attachVoiceFieldButtons();
     initDotsMenus();
     initMobileMenu();
     initHeaderToggleLabels();
+    initSettingsSubnav();
   });
 
   window.ManaShop = {

@@ -526,6 +526,8 @@ class ManaShopTests(unittest.TestCase):
         self.assertNotIn("UI/UX Samples", admin_html)
         self.assertNotIn("language_pref", admin_header)
         self.assertIn('name="language_pref"', admin_html)
+        for sec_id in ("sec-shop-profile", "sec-language", "sec-security", "sec-family", "sec-backup-restore"):
+            self.assertIn(sec_id, admin_html)
 
     def test_voice_search_phonetic_and_voice_add_flows(self):
         # Create records with English-only names so we verify Telugu spoken search works phonetically

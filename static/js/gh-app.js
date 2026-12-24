@@ -2670,29 +2670,28 @@
     root.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>⚙️ ${esc(t("సెట్టింగ్స్, పునరుద్ధరణ & బ్యాకప్", "Settings, Restore Bin & Backup"))}</h1>
-          <p class="subtitle">${esc(t("షాప్ & యజమాని వివరాలు, 30 రోజుల రిస్టోర్ బిన్, మరియు JSON బ్యాకప్.", "Shop & Owner details, 30-day Restore Bin for deleted villages/customers, and JSON Backup."))}</p>
+          <h1>⚙️ ${esc(t("సెట్టింగ్స్", "Settings"))}</h1>
+          <p class="subtitle">${esc(t("షాప్ ప్రొఫైల్, భాష, భద్రత, కుటుంబ ఖాతాలు మరియు బ్యాకప్‌ను స్పష్టంగా వేర్వేరు విభాగాలలో నిర్వహించండి.", "Manage Shop Profile, Language, Security, Family Accounts, and Backup & Restore."))}</p>
         </div>
       </div>
 
-      <div class="card">
-        <h2>🌐 ${esc(t("భాష ఎంపిక", "Language Preference"))}</h2>
-        <p class="subtitle">${esc(t("యాప్ మరియు వాయిస్ అసిస్టెంట్ కోసం మీకు నచ్చిన భాషను ఎంచుకోండి.", "Choose your preferred language for labels and voice readback."))}</p>
-        <form id="settings-lang-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-top:10px;">
-          <div class="form-group" style="flex:1 1 240px;">
-            <label>${esc(t("భాష", "Language"))}</label>
-            <select name="lang" id="settings-lang-select">
-              <option value="both" ${s.lang === "both" ? "selected" : ""}>🌐 Telugu + English (తెలుగు + English)</option>
-              <option value="en" ${s.lang === "en" ? "selected" : ""}>🌐 English Only</option>
-              <option value="te" ${s.lang === "te" ? "selected" : ""}>🌐 తెలుగు మాత్రమే (Telugu Only)</option>
-            </select>
-          </div>
-          <button type="submit" class="btn">💾 ${esc(t("భాష సేవ్ చేయి", "Save Language"))}</button>
-        </form>
+      <div class="settings-subnav" role="tablist" aria-label="Settings Sections">
+        <button type="button" class="settings-pill active" data-settings-filter="all">${esc(t("అన్నీ చూపించు", "All Sections"))}</button>
+        <button type="button" class="settings-pill" data-settings-filter="sec-shop-profile">1. 🏪 ${esc(t("షాప్ ప్రొఫైల్", "Shop Profile"))}</button>
+        <button type="button" class="settings-pill" data-settings-filter="sec-language">2. 🌐 ${esc(t("భాష", "Language"))}</button>
+        <button type="button" class="settings-pill" data-settings-filter="sec-security">3. 🔐 ${esc(t("పాస్‌వర్డ్ & భద్రత", "Password & Security"))}</button>
+        <button type="button" class="settings-pill" data-settings-filter="sec-family">4. 👨‍👩‍👧‍👦 ${esc(t("కుటుంబ ఖాతాలు", "Family Accounts"))}</button>
+        <button type="button" class="settings-pill" data-settings-filter="sec-backup-restore">5. 💾 ${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</button>
       </div>
 
-      <div class="card">
-        <h2>🏪 ${esc(t("షాప్ & యజమాని వివరాలు (బిల్లులపై కనిపిస్తాయి)", "Shop & Owner Details (Editable & Printed on Bills)"))}</h2>
+      <section class="card settings-section" id="sec-shop-profile" data-settings-sec="sec-shop-profile">
+        <div class="settings-section-head">
+          <span class="settings-num">1</span>
+          <div>
+            <h2>🏪 ${esc(t("షాప్ ప్రొఫైల్", "Shop Profile"))}</h2>
+            <p class="subtitle" style="margin:2px 0 0;">${esc(t("షాప్ & యజమాని వివరాలు (బిల్లులపై కనిపిస్తాయి) మరియు హెడర్ టోగుల్.", "Shop & Owner details (editable and printed on bills) plus top-left header toggle."))}</p>
+          </div>
+        </div>
         <form id="shop-settings-form">
           <div class="form-grid">
             <div class="form-group"><label>${esc(t("షాప్ పేరు", "Shop Name"))}</label><input type="text" name="shopName" value="${esc(s.shopName)}" required></div>
@@ -2714,44 +2713,109 @@
               <span class="switch-state" id="gh-header-toggle-label">${s.showHeaderShopDetails ? esc(t("ఆన్", "ON")) : esc(t("ఆఫ్", "OFF"))}</span>
             </label>
           </div>
-          <button type="submit" class="btn" style="margin-top:14px;">💾 ${esc(t("సేవ్ చేయి", "Save Shop Details"))}</button>
+          <button type="submit" class="btn" style="margin-top:14px;">💾 ${esc(t("సేవ్ చేయి", "Save Shop Profile"))}</button>
         </form>
-      </div>
+      </section>
 
-      <div class="card" id="restore-bin">
-        <h2>♻️ ${esc(t("తొలగించిన గ్రామాలు & కస్టమర్లు (30 రోజుల రిస్టోర్ బిన్)", "Deleted Villages & Customers (30-Day Restore Bin)"))}</h2>
-        <div class="grid-2">
+      <section class="card settings-section" id="sec-language" data-settings-sec="sec-language">
+        <div class="settings-section-head">
+          <span class="settings-num">2</span>
           <div>
-            <h3>🏘️ ${esc(t("తొలగించిన గ్రామాలు", "Deleted Villages"))} (${delVills.length})</h3>
-            ${delVills.length ? `
-            <div class="table-wrap"><table><thead><tr><th>${esc(t("గ్రామం", "Village"))}</th><th>${esc(t("మిగిలిన రోజులు", "Days Left"))}</th><th></th></tr></thead><tbody>
-              ${delVills.map((dv) => `<tr><td><strong>${esc(dv.villageName)}</strong><div class="subtitle" style="font-size:0.78rem;">${esc(fmtDmyDt(dv.deletedAt))}</div></td><td><span class="badge badge-amber">${daysLeft(dv.deletedAt)} days</span></td><td><button type="button" class="btn btn-sm restore-v-btn" data-dvid="${dv.id}">♻️ Restore</button></td></tr>`).join("")}
-            </tbody></table></div>` : `<p class="subtitle">${esc(t("తొలగించిన గ్రామాలు లేవు.", "No deleted villages in the last 30 days."))}</p>`}
-          </div>
-          <div>
-            <h3>👥 ${esc(t("తొలగించిన కస్టమర్లు", "Deleted Customers"))} (${delCusts.length})</h3>
-            ${delCusts.length ? `
-            <div class="table-wrap"><table><thead><tr><th>${esc(t("కస్టమర్", "Customer"))}</th><th>${esc(t("మిగిలిన రోజులు", "Days Left"))}</th><th></th></tr></thead><tbody>
-              ${delCusts.map((dc) => `<tr><td><span class="serial-pill">#${esc(dc.serialNumber)}</span> <strong>${esc(dc.name)}</strong><div class="subtitle" style="font-size:0.78rem;">${esc(dc.village)} · ${esc(fmtDmyDt(dc.deletedAt))}</div></td><td><span class="badge badge-amber">${daysLeft(dc.deletedAt)} days</span></td><td><button type="button" class="btn btn-sm restore-c-btn" data-cid="${dc.id}">♻️ Restore</button></td></tr>`).join("")}
-            </tbody></table></div>` : `<p class="subtitle">${esc(t("తొలగించిన కస్టమర్లు లేవు.", "No deleted customers in the last 30 days."))}</p>`}
+            <h2>🌐 ${esc(t("భాష ఎంపికలు", "Language Preferences"))}</h2>
+            <p class="subtitle" style="margin:2px 0 0;">${esc(t("యాప్ మరియు వాయిస్ అసిస్టెంట్ కోసం మీకు నచ్చిన భాషను ఎంచుకోండి.", "Choose your preferred language for labels and voice readback."))}</p>
           </div>
         </div>
-      </div>
+        <form id="settings-lang-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+          <div class="form-group" style="flex:1 1 260px; max-width:420px;">
+            <label>${esc(t("భాష", "Language"))}</label>
+            <select name="lang" id="settings-lang-select">
+              <option value="both" ${s.lang === "both" ? "selected" : ""}>🌐 Telugu + English (తెలుగు + English)</option>
+              <option value="en" ${s.lang === "en" ? "selected" : ""}>🌐 English Only</option>
+              <option value="te" ${s.lang === "te" ? "selected" : ""}>🌐 తెలుగు మాత్రమే (Telugu Only)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn">💾 ${esc(t("భాష సేవ్ చేయి", "Save Language"))}</button>
+        </form>
+      </section>
 
-      <div class="card">
-        <h2>💾 ${esc(t("డేటా బ్యాకప్ & డెమో నియంత్రణ", "Backup, Restore & Shop Reset"))}</h2>
-        <p class="subtitle">${esc(t("ఈ GitHub Pages వెర్షన్ మీ బ్రౌజర్ (localStorage) లో డేటాను సురక్షితంగా దాచుతుంది. ఎప్పుడైనా బ్యాకప్ ఫైల్ డౌన్‌లోడ్ చేసుకోవచ్చు.", "This GitHub Pages HTML version saves data locally in your browser. Export JSON backups anytime to safeguard or transfer data."))}</p>
-        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
-          <button type="button" class="btn" id="export-json-btn">⬇️ ${esc(t("బ్యాకప్ డౌన్‌లోడ్ (JSON)", "Download Backup (.json)"))}</button>
-          <label class="btn btn-secondary" style="cursor:pointer;">
-            ⬆️ ${esc(t("బ్యాకప్ అప్‌లోడ్", "Import Backup (.json)"))}
-            <input type="file" id="import-json-in" accept=".json" style="display:none;">
-          </label>
-          <button type="button" class="btn btn-secondary" id="load-demo-btn">🔄 ${esc(t("డెమో డేటా లోడ్", "Reset Demo Data"))}</button>
-          <button type="button" class="btn btn-danger" id="clear-all-btn">🧹 ${esc(t("కొత్త ఖాళీ షాప్ ప్రారంభించు", "Start Empty Shop"))}</button>
+      <section class="card settings-section" id="sec-security" data-settings-sec="sec-security">
+        <div class="settings-section-head">
+          <span class="settings-num">3</span>
+          <div>
+            <h2>🔐 ${esc(t("పాస్‌వర్డ్ & భద్రత", "Password & Security"))}</h2>
+            <p class="subtitle" style="margin:2px 0 0;">${esc(t("మీ డేటా మీ బ్రౌజర్‌లో మాత్రమే సురక్షితంగా ఉంటుంది.", "Privacy & local storage status for this browser edition."))}</p>
+          </div>
         </div>
-      </div>
+        <p class="subtitle" style="margin:0;">${esc(t("ఈ స్టాటిక్ GitHub Pages వెర్షన్ డేటాను మీ పరికరం బ్రౌజర్‌లో మాత్రమే సేవ్ చేస్తుంది (పబ్లిక్ సర్వర్‌కు పంపదు). పాస్‌వర్డ్-రక్షిత కుటుంబ లాగిన్ కోసం లోకల్ Flask యాప్ ఉపయోగించండి.", "This browser edition keeps all shop records privately on your device (localStorage). For password-protected multi-user access over Wi-Fi, run the local Python Flask app."))}</p>
+      </section>
+
+      <section class="card settings-section" id="sec-family" data-settings-sec="sec-family">
+        <div class="settings-section-head">
+          <span class="settings-num">4</span>
+          <div>
+            <h2>👨‍👩‍👧‍👦 ${esc(t("కుటుంబ ఖాతాలు", "Family Accounts"))}</h2>
+            <p class="subtitle" style="margin:2px 0 0;">${esc(t("కుటుంబ సభ్యుల ఖాతాలు లోకల్ సర్వర్ మోడ్‌లో అందుబాటులో ఉంటాయి.", "Shared 2–3 family member logins are managed in the local Flask + SQLite app."))}</p>
+          </div>
+        </div>
+        <p class="subtitle" style="margin:0;">${esc(t("ప్రతి కుటుంబ సభ్యునికి వేర్వేరు లాగిన్, భాష మరియు రోల్ ఇవ్వడానికి మీ కంప్యూటర్‌లో Flask యాప్ (app.py) నడపండి.", "Run the local Flask app (app.py) to create individual logins, assign Admin/Family roles, and set per-user languages."))}</p>
+      </section>
+
+      <section class="card settings-section" id="sec-backup-restore" data-settings-sec="sec-backup-restore">
+        <div class="settings-section-head">
+          <span class="settings-num">5</span>
+          <div>
+            <h2>💾 ${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</h2>
+            <p class="subtitle" style="margin:2px 0 0;">${esc(t("JSON బ్యాకప్ మరియు 30 రోజులలోపు తొలగించిన గ్రామాలు/కస్టమర్ల పునరుద్ధరణ.", "Export/Import JSON backups and restore deleted villages or customers within 30 days."))}</p>
+          </div>
+        </div>
+
+        <div style="margin-bottom:8px;">
+          <h3 style="font-size:1.02rem; margin-bottom:6px;">${esc(t("డేటా బ్యాకప్ & డెమో నియంత్రణ", "JSON Backup & Shop Reset"))}</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;">
+            <button type="button" class="btn" id="export-json-btn">⬇️ ${esc(t("బ్యాకప్ డౌన్‌లోడ్ (JSON)", "Download Backup (.json)"))}</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              ⬆️ ${esc(t("బ్యాకప్ అప్‌లోడ్", "Import Backup (.json)"))}
+              <input type="file" id="import-json-in" accept=".json" style="display:none;">
+            </label>
+            <button type="button" class="btn btn-secondary" id="load-demo-btn">🔄 ${esc(t("డెమో డేటా లోడ్", "Reset Demo Data"))}</button>
+            <button type="button" class="btn btn-danger" id="clear-all-btn">🧹 ${esc(t("కొత్త ఖాళీ షాప్ ప్రారంభించు", "Start Empty Shop"))}</button>
+          </div>
+        </div>
+
+        <hr class="settings-divider">
+
+        <div id="restore-bin">
+          <h3 style="font-size:1.02rem; margin-bottom:10px;">♻️ ${esc(t("30 రోజుల రిస్టోర్ బిన్ (తొలగించిన గ్రామాలు & కస్టమర్లు)", "30-Day Restore Bin (Deleted Villages & Customers)"))}</h3>
+          <div class="grid-2">
+            <div>
+              <h4 style="font-size:0.95rem; margin:0 0 8px;">🏘️ ${esc(t("తొలగించిన గ్రామాలు", "Deleted Villages"))} (${delVills.length})</h4>
+              ${delVills.length ? `
+              <div class="table-wrap"><table><thead><tr><th>${esc(t("గ్రామం", "Village"))}</th><th>${esc(t("మిగిలిన రోజులు", "Days Left"))}</th><th></th></tr></thead><tbody>
+                ${delVills.map((dv) => `<tr><td><strong>${esc(dv.villageName)}</strong><div class="subtitle" style="font-size:0.78rem;">${esc(fmtDmyDt(dv.deletedAt))}</div></td><td><span class="badge badge-amber">${daysLeft(dv.deletedAt)} days</span></td><td><button type="button" class="btn btn-sm restore-v-btn" data-dvid="${dv.id}">♻️ Restore</button></td></tr>`).join("")}
+              </tbody></table></div>` : `<p class="subtitle">${esc(t("తొలగించిన గ్రామాలు లేవు.", "No deleted villages in the last 30 days."))}</p>`}
+            </div>
+            <div>
+              <h4 style="font-size:0.95rem; margin:0 0 8px;">👥 ${esc(t("తొలగించిన కస్టమర్లు", "Deleted Customers"))} (${delCusts.length})</h4>
+              ${delCusts.length ? `
+              <div class="table-wrap"><table><thead><tr><th>${esc(t("కస్టమర్", "Customer"))}</th><th>${esc(t("మిగిలిన రోజులు", "Days Left"))}</th><th></th></tr></thead><tbody>
+                ${delCusts.map((dc) => `<tr><td><span class="serial-pill">#${esc(dc.serialNumber)}</span> <strong>${esc(dc.name)}</strong><div class="subtitle" style="font-size:0.78rem;">${esc(dc.village)} · ${esc(fmtDmyDt(dc.deletedAt))}</div></td><td><span class="badge badge-amber">${daysLeft(dc.deletedAt)} days</span></td><td><button type="button" class="btn btn-sm restore-c-btn" data-cid="${dc.id}">♻️ Restore</button></td></tr>`).join("")}
+              </tbody></table></div>` : `<p class="subtitle">${esc(t("తొలగించిన కస్టమర్లు లేవు.", "No deleted customers in the last 30 days."))}</p>`}
+            </div>
+          </div>
+        </div>
+      </section>
     `;
+
+    root.querySelectorAll("[data-settings-filter]").forEach((pill) => {
+      pill.onclick = () => {
+        const target = pill.getAttribute("data-settings-filter");
+        root.querySelectorAll("[data-settings-filter]").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        root.querySelectorAll("[data-settings-sec]").forEach((sec) => {
+          sec.style.display = target === "all" || sec.getAttribute("data-settings-sec") === target ? "" : "none";
+        });
+      };
+    });
 
     document.getElementById("settings-lang-form").onsubmit = (e) => {
       e.preventDefault();
