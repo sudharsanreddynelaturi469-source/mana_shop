@@ -208,6 +208,55 @@ def add_stock_batch(
     return cur.lastrowid
 
 
+def update_stock_batch(
+    conn,
+    batch_id: int,
+    *,
+    purchase_date: str,
+    quantity_purchased: float,
+    quantity_remaining: float,
+    purchase_price: float,
+    price_is_inclusive: bool = False,
+    gst_percent: float = 0.0,
+    supplier_note: str = "",
+) -> None:
+    row = conn.execute("SELECT * FROM stock_batches WHERE id = ?", (batch_id,)).fetchone()
+    if not row:
+        raise ValueError("Stock batch not found.")
+    qty_p = float(quantity_purchased)
+    qty_r = float(quantity_remaining)
+    if qty_p <= 0:
+        raise ValueError("Purchased quantity must be greater than zero.")
+    if qty_r < 0 or qty_r > qty_p + 1e-6:
+        raise ValueError("Remaining quantity must be between 0 and purchased quantity.")
+    gst = max(0.0, float(gst_percent or 0.0))
+    excl, incl = compute_purchase_prices(float(purchase_price), gst, price_is_inclusive)
+    p_date = (purchase_date or "").strip() or row["purchase_date"]
+    conn.execute(
+        """
+        UPDATE stock_batches
+        SET purchase_date = ?,
+            quantity_purchased = ?,
+            quantity_remaining = ?,
+            purchase_price_excl_tax = ?,
+            gst_percent = ?,
+            purchase_price_incl_tax = ?,
+            supplier_note = ?
+        WHERE id = ?
+        """,
+        (
+            p_date,
+            qty_p,
+            qty_r,
+            excl,
+            gst,
+            incl,
+            (supplier_note or "").strip(),
+            batch_id,
+        ),
+    )
+
+
 def get_products_overview(conn, search: str = "") -> List[Dict[str, Any]]:
     query = """
         SELECT p.*,
@@ -502,6 +551,24 @@ def restore_customer(conn, customer_id: int) -> Dict[str, Any]:
         (customer_id,),
     )
     return get_customer_summary(conn, customer_id)
+
+
+def rename_village(conn, old_name: str, new_name: str) -> int:
+    old_clean = (old_name or "").strip()
+    new_clean = (new_name or "").strip()
+    if not old_clean or not new_clean:
+        raise ValueError("Both old and new village names are required.")
+    cur = conn.execute(
+        """
+        UPDATE customers
+        SET village = ?
+        WHERE deleted_at IS NULL AND LOWER(TRIM(village)) = LOWER(?)
+        """,
+        (new_clean, old_clean),
+    )
+    if cur.rowcount == 0:
+        raise ValueError("No active customers found in this village.")
+    return cur.rowcount
 
 
 def soft_delete_village(conn, village_name: str, user_id: Optional[int] = None) -> Dict[str, Any]:

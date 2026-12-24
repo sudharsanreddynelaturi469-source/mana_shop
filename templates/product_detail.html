@@ -73,6 +73,10 @@
     <form method="post" action="{{ url_for('update_product_route', product_id=product['id']) }}">
       <div class="form-grid">
         <div class="form-group">
+          <label>{{ t("వస్తువు నంబర్", "Item Number") }}</label>
+          <input type="text" name="item_number" value="{{ product['item_number'] }}">
+        </div>
+        <div class="form-group">
           <label>{{ t("వస్తువు పేరు", "Item Name") }} *</label>
           <input type="text" name="name" value="{{ product['name'] }}" required>
         </div>
@@ -122,6 +126,7 @@
             <th class="num">{{ t("ధర (Excl)", "Excl GST") }}</th>
             <th class="num">{{ t("ధర (Incl)", "Incl GST") }}</th>
             <th class="num">{{ t("పాత ధర", "Prev Cost") }}</th>
+            <th>{{ t("మార్చు", "Edit") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -133,9 +138,49 @@
               <td class="num"><strong>{{ b["purchase_price_excl_tax"] | inr }}</strong></td>
               <td class="num">{{ b["purchase_price_incl_tax"] | inr }}</td>
               <td class="num">{{ (b["previous_price_excl_tax"] | inr) if b["previous_price_excl_tax"] is not none else "-" }}</td>
+              <td>
+                <button type="button" class="btn btn-secondary btn-sm"
+                        onclick="var r=document.getElementById('edit-batch-{{ b.id }}'); r.style.display=r.style.display==='none'?'table-row':'none';">
+                  ✏️
+                </button>
+              </td>
+            </tr>
+            <tr id="edit-batch-{{ b.id }}" style="display:none; background:rgba(248,250,252,0.95);">
+              <td colspan="7">
+                <form method="post" action="{{ url_for('update_batch_route', product_id=product['id'], batch_id=b['id']) }}" class="form-grid" style="padding:8px 4px; align-items:end;">
+                  <div class="form-group">
+                    <label>{{ t("తేదీ", "Purchase Date") }}</label>
+                    <input type="date" name="purchase_date" value="{{ b['purchase_date'] }}">
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t("కొన్నది", "Qty Purchased") }}</label>
+                    <input type="number" step="0.01" min="0.01" name="quantity_purchased" value="{{ b['quantity_purchased'] }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t("మిగిలింది", "Qty Remaining") }}</label>
+                    <input type="number" step="0.01" min="0" name="quantity_remaining" value="{{ b['quantity_remaining'] }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t("ధర (Excl GST ₹)", "Price Excl Tax") }}</label>
+                    <input type="number" step="0.01" min="0" name="purchase_price" value="{{ b['purchase_price_excl_tax'] }}" required>
+                    <input type="hidden" name="price_is_inclusive" value="0">
+                  </div>
+                  <div class="form-group">
+                    <label>GST %</label>
+                    <input type="number" step="0.01" min="0" name="gst_percent" value="{{ b['gst_percent'] }}">
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t("సప్లైయర్ నోట్", "Note") }}</label>
+                    <input type="text" name="supplier_note" value="{{ b['supplier_note'] }}">
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-sm">💾 {{ t("సేవ్", "Save") }}</button>
+                  </div>
+                </form>
+              </td>
             </tr>
           {% else %}
-            <tr><td colspan="6" class="subtitle">{{ t("బ్యాచ్‌లు లేవు.", "No batches recorded.") }}</td></tr>
+            <tr><td colspan="7" class="subtitle">{{ t("బ్యాచ్‌లు లేవు.", "No batches recorded.") }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

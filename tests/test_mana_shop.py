@@ -741,6 +741,71 @@ class ManaShopTests(unittest.TestCase):
         self.assertIn("#sec-backup-restore", home_off)
         self.assertEqual(home_off.count("data-mic-btn"), 1)
 
+    def test_edit_product_fields_stock_batch_and_rename_village(self):
+        pid = create_product(
+            self.conn,
+            name="Toor Dal",
+            item_number="111",
+            unit="kg",
+            gst_percent=5.0,
+            selling_price=140.0,
+            initial_stock=20.0,
+            initial_purchase_price=110.0,
+            purchase_date="2026-12-10",
+        )
+        cid, _ = create_customer(self.conn, name="Kiran", village="siddugari palli")
+        self.conn.commit()
+        self._login()
+
+        # 1. Edit product item_number, name, selling price
+        self.client.post(
+            f"/products/{pid}/update",
+            data={
+                "item_number": "211",
+                "name": "Premium Toor Dal",
+                "name_te": "కంది పప్పు",
+                "unit": "kg",
+                "gst_percent": "5",
+                "selling_price": "155",
+                "selling_price_is_inclusive": "1",
+                "low_stock_threshold": "5",
+            },
+            follow_redirects=True,
+        )
+        prod_row = self.conn.execute("SELECT * FROM products WHERE id = ?", (pid,)).fetchone()
+        self.assertEqual(prod_row["item_number"], "211")
+        self.assertEqual(prod_row["name"], "Premium Toor Dal")
+        self.assertEqual(prod_row["selling_price"], 155.0)
+
+        # 2. Edit stock batch fields (date, qty, cost)
+        bid = self.conn.execute("SELECT id FROM stock_batches WHERE product_id = ?", (pid,)).fetchone()["id"]
+        self.client.post(
+            f"/products/{pid}/batches/{bid}/edit",
+            data={
+                "purchase_date": "2026-12-12",
+                "quantity_purchased": "25",
+                "quantity_remaining": "22",
+                "purchase_price": "115",
+                "price_is_inclusive": "0",
+                "gst_percent": "5",
+                "supplier_note": "Corrected invoice",
+            },
+            follow_redirects=True,
+        )
+        b_row = self.conn.execute("SELECT * FROM stock_batches WHERE id = ?", (bid,)).fetchone()
+        self.assertEqual(b_row["purchase_date"], "2026-12-12")
+        self.assertEqual(b_row["quantity_purchased"], 25.0)
+        self.assertEqual(b_row["quantity_remaining"], 22.0)
+        self.assertEqual(b_row["purchase_price_excl_tax"], 115.0)
+
+        # 3. Rename village field cleanly across customers
+        self.client.post(
+            "/villages/rename",
+            data={"old_village_name": "siddugari palli", "new_village_name": "Siddugaripalli"},
+            follow_redirects=True,
+        )
+        self.assertEqual(get_customer_summary(self.conn, cid)["village"], "Siddugaripalli")
+
         # 2. Turn ON top-left shop details toggle in Settings & edit phone/name
         self.client.post(
             "/admin/shop",

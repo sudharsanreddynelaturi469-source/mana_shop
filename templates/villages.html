@@ -23,6 +23,10 @@
     <div class="dots-menu no-print">
       <button type="button" class="dots-trigger" data-dots-btn aria-label="Village options" title="{{ t('ఎంపికలు', 'Options') }}">⋮</button>
       <div class="dots-dropdown">
+        <button type="button" class="dots-item"
+                onclick="var el=document.getElementById('rename-village-card'); el.style.display=el.style.display==='none'?'block':'none';">
+          ✏️ {{ t("గ్రామం పేరు మార్చు", "Edit Village Name") }}
+        </button>
         <form method="post" action="{{ url_for('delete_village_route') }}" style="margin:0;"
               onsubmit="return confirm('Delete village {{ selected_village }} and its customers? You can restore within 30 days in Settings.');">
           <input type="hidden" name="village_name" value="{{ selected_village }}">
@@ -30,6 +34,16 @@
         </form>
       </div>
     </div>
+  </div>
+  <div id="rename-village-card" style="display:none; margin-bottom:14px; padding:12px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.75);">
+    <form method="post" action="{{ url_for('rename_village_route') }}" style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:0;">
+      <input type="hidden" name="old_village_name" value="{{ selected_village }}">
+      <div class="form-group" style="flex:1 1 220px;">
+        <label>{{ t("కొత్త గ్రామం పేరు", "New Village Name") }}</label>
+        <input type="text" name="new_village_name" value="{{ selected_village }}" required>
+      </div>
+      <button type="submit" class="btn btn-sm">💾 {{ t("మార్చు", "Save Village Name") }}</button>
+    </form>
   </div>
   <div class="table-wrap">
     <table>

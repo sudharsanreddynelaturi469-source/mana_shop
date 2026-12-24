@@ -37,6 +37,7 @@ from accounting import (
     record_credit_adjustment,
     record_credit_payment,
     record_sale,
+    rename_village,
     restore_customer,
     restore_village,
     soft_delete_customer,
@@ -45,6 +46,7 @@ from accounting import (
     update_customer,
     update_sale_bill,
     update_shop_settings,
+    update_stock_batch,
 )
 from db import BASE_DIR, get_connection, get_db_path, init_db
 from text_utils import extract_numbers, fuzzy_matches_query
@@ -338,32 +340,79 @@ def create_app(test_config=None):
             name = request.form.get("name", "").strip()
             if not name:
                 raise ValueError("Item name is required.")
+            item_number = request.form.get("item_number", "").strip()
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            db.execute(
-                """
-                UPDATE products
-                SET name = ?, name_te = ?, unit = ?, gst_percent = ?,
-                    selling_price = ?, selling_price_is_inclusive = ?,
-                    low_stock_threshold = ?, updated_at = ?
-                WHERE id = ?
-                """,
-                (
-                    name,
-                    request.form.get("name_te", "").strip(),
-                    request.form.get("unit", "piece").strip() or "piece",
-                    float(request.form.get("gst_percent") or 0),
-                    r2(float(request.form.get("selling_price") or 0)),
-                    1 if request.form.get("selling_price_is_inclusive", "1") == "1" else 0,
-                    float(request.form.get("low_stock_threshold") or 5),
-                    now,
-                    product_id,
-                ),
-            )
+            if item_number:
+                db.execute(
+                    """
+                    UPDATE products
+                    SET item_number = ?, name = ?, name_te = ?, unit = ?, gst_percent = ?,
+                        selling_price = ?, selling_price_is_inclusive = ?,
+                        low_stock_threshold = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        item_number,
+                        name,
+                        request.form.get("name_te", "").strip(),
+                        request.form.get("unit", "piece").strip() or "piece",
+                        float(request.form.get("gst_percent") or 0),
+                        r2(float(request.form.get("selling_price") or 0)),
+                        1 if request.form.get("selling_price_is_inclusive", "1") == "1" else 0,
+                        float(request.form.get("low_stock_threshold") or 5),
+                        now,
+                        product_id,
+                    ),
+                )
+            else:
+                db.execute(
+                    """
+                    UPDATE products
+                    SET name = ?, name_te = ?, unit = ?, gst_percent = ?,
+                        selling_price = ?, selling_price_is_inclusive = ?,
+                        low_stock_threshold = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        name,
+                        request.form.get("name_te", "").strip(),
+                        request.form.get("unit", "piece").strip() or "piece",
+                        float(request.form.get("gst_percent") or 0),
+                        r2(float(request.form.get("selling_price") or 0)),
+                        1 if request.form.get("selling_price_is_inclusive", "1") == "1" else 0,
+                        float(request.form.get("low_stock_threshold") or 5),
+                        now,
+                        product_id,
+                    ),
+                )
             db.commit()
             flash(tr("వస్తువు వివరాలు అప్‌డేట్ చేయబడ్డాయి.", "Product details updated."), "success")
         except Exception as exc:
             db.rollback()
             flash(tr(f"అప్‌డేట్ విఫలమైంది: {exc}", f"Update failed: {exc}"), "error")
+        return redirect(url_for("product_detail", product_id=product_id))
+
+    @app.route("/products/<int:product_id>/batches/<int:batch_id>/edit", methods=["POST"])
+    @login_required
+    def update_batch_route(product_id, batch_id):
+        db = get_db()
+        try:
+            update_stock_batch(
+                db,
+                batch_id,
+                purchase_date=request.form.get("purchase_date", "").strip(),
+                quantity_purchased=float(request.form.get("quantity_purchased") or 0),
+                quantity_remaining=float(request.form.get("quantity_remaining") or 0),
+                purchase_price=float(request.form.get("purchase_price") or 0),
+                price_is_inclusive=(request.form.get("price_is_inclusive", "0") == "1"),
+                gst_percent=float(request.form.get("gst_percent") or 0),
+                supplier_note=request.form.get("supplier_note", ""),
+            )
+            db.commit()
+            flash(tr("స్టాక్ బ్యాచ్ వివరాలు మార్చబడ్డాయి.", "Stock batch updated."), "success")
+        except Exception as exc:
+            db.rollback()
+            flash(tr(f"బ్యాచ్ మార్పు విఫలమైంది: {exc}", f"Could not update batch: {exc}"), "error")
         return redirect(url_for("product_detail", product_id=product_id))
 
     @app.route("/products/<int:product_id>")
@@ -615,6 +664,28 @@ def create_app(test_config=None):
             only_debtors=only_debtors,
             search=search,
         )
+
+    @app.route("/villages/rename", methods=["POST"])
+    @login_required
+    def rename_village_route():
+        db = get_db()
+        old_name = (request.form.get("old_village_name") or "").strip()
+        new_name = (request.form.get("new_village_name") or "").strip()
+        try:
+            cnt = rename_village(db, old_name, new_name)
+            db.commit()
+            flash(
+                tr(
+                    f"గ్రామం పేరు '{old_name}' నుండి '{new_name}' కు మార్చబడింది ({cnt} కస్టమర్లు).",
+                    f"Village renamed from '{old_name}' to '{new_name}' ({cnt} customers).",
+                ),
+                "success",
+            )
+            return redirect(url_for("villages_page", village=new_name))
+        except Exception as exc:
+            db.rollback()
+            flash(tr(f"గ్రామం పేరు మార్చలేకపోయాము: {exc}", f"Could not rename village: {exc}"), "error")
+            return redirect(url_for("villages_page", village=old_name))
 
     @app.route("/villages/delete", methods=["POST"])
     @login_required

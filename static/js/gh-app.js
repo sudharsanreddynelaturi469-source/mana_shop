@@ -337,6 +337,8 @@
     editingCustomer: false,
     editingBill: false,
     editingPaymentId: null,
+    editingBatchId: null,
+    renamingVillage: false,
   };
 
   function loadState() {
@@ -1271,6 +1273,8 @@
     ui.editingCustomer = false;
     ui.editingBill = false;
     ui.editingPaymentId = null;
+    ui.editingBatchId = null;
+    ui.renamingVillage = false;
     render({ restoreScroll: true });
   });
 
@@ -2525,9 +2529,18 @@
             <button type="button" class="btn ${!ui.villageDebtorsOnly ? "" : "btn-secondary"} btn-sm" id="v-all-btn">${esc(t("అందరు కస్టమర్లు", "All Customers"))}</button>
             <button type="button" class="btn ${ui.villageDebtorsOnly ? "" : "btn-secondary"} btn-sm" id="v-debt-btn">${esc(t("అప్పు ఉన్నవారు మాత్రమే", "Debtors Only"))}</button>
             <button type="button" class="btn btn-secondary btn-sm" id="v-close-btn">✖</button>
-            ${dotsMenuHtml(`<button type="button" class="dots-item dots-item-danger" id="v-del-btn">🗑️ ${esc(t("గ్రామం తొలగించు", "Delete Village"))}</button>`)}
+            ${dotsMenuHtml(`
+              <button type="button" class="dots-item" id="v-rename-btn">✏️ ${esc(t("గ్రామం పేరు మార్చు", "Edit Village Name"))}</button>
+              <button type="button" class="dots-item dots-item-danger" id="v-del-btn">🗑️ ${esc(t("గ్రామం తొలగించు", "Delete Village"))}</button>
+            `)}
           </div>
         </div>
+        ${ui.renamingVillage ? `
+        <form id="v-rename-form" style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:14px; padding:12px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.75);">
+          <div class="form-group" style="flex:1 1 220px;"><label>${esc(t("కొత్త గ్రామం పేరు", "New Village Name"))}</label><input type="text" name="new_village" value="${esc(selVillage)}" required></div>
+          <button type="submit" class="btn btn-sm">💾 ${esc(t("మార్చు", "Save"))}</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="v-rename-cancel">✖</button>
+        </form>` : ""}
         ${selCustomers.length ? `
         <div class="table-wrap">
           <table>
@@ -2579,7 +2592,29 @@
     const vDebt = document.getElementById("v-debt-btn");
     if (vDebt) vDebt.onclick = () => { ui.villageDebtorsOnly = true; render(); };
     const vClose = document.getElementById("v-close-btn");
-    if (vClose) vClose.onclick = () => { ui.selectedVillage = ""; render(); };
+    if (vClose) vClose.onclick = () => { ui.selectedVillage = ""; ui.renamingVillage = false; render(); };
+    const vRename = document.getElementById("v-rename-btn");
+    if (vRename) vRename.onclick = () => { ui.renamingVillage = !ui.renamingVillage; render(); };
+    const vRenameCancel = document.getElementById("v-rename-cancel");
+    if (vRenameCancel) vRenameCancel.onclick = () => { ui.renamingVillage = false; render(); };
+    const vRenameForm = document.getElementById("v-rename-form");
+    if (vRenameForm) {
+      vRenameForm.onsubmit = (e) => {
+        e.preventDefault();
+        const newV = vRenameForm.new_village.value.trim();
+        if (!newV) return;
+        state.customers.forEach((c) => {
+          if (!c.deletedAt && c.village.toLowerCase() === selVillage.toLowerCase()) {
+            c.village = newV;
+          }
+        });
+        saveState();
+        ui.selectedVillage = newV;
+        ui.renamingVillage = false;
+        showFlash(t(`✅ గ్రామం పేరు "${newV}" గా మార్చబడింది.`, `Village renamed to "${newV}".`));
+        render();
+      };
+    }
     const vDel = document.getElementById("v-del-btn");
     if (vDel) {
       vDel.onclick = () => {
@@ -2749,11 +2784,39 @@
         <div class="kpi-card warn"><div class="kpi-label">${esc(t("ఒక్కో లాభం", "Profit / Item"))}</div><div class="kpi-value">${fmtInr(p.profitPerItem)}</div></div>
       </div>
 
+      <div class="grid-2">
+        <div class="card">
+          <h2>📥 ${esc(t("కొత్త స్టాక్ బ్యాచ్ జోడించు", "Add New Stock Batch"))}</h2>
+          <form id="pd-add-batch-form" class="form-grid">
+            <div class="form-group"><label>${esc(t("పరిమాణం *", "Quantity *"))}</label><input type="number" step="0.01" min="0.01" name="qty" required></div>
+            <div class="form-group"><label>${esc(t("కొన్న ధర (Excl GST ₹) *", "Purchase Excl Tax *"))}</label><input type="number" step="0.01" min="0" name="excl_tax" required></div>
+            <div class="form-group"><label>GST %</label><input type="number" step="0.01" min="0" name="gst_pct" value="${p.gstPct}"></div>
+            <div class="form-group"><label>${esc(t("కొత్త అమ్మకం ధర", "New Selling Price"))}</label><input type="number" step="0.01" min="0" name="selling_price" placeholder="Keep same"></div>
+            <div class="form-group"><label>${esc(t("తేదీ", "Purchase Date"))}</label><input type="date" name="purchase_date" value="${esc(todayIso())}"></div>
+            <div style="display:flex; align-items:end;"><button type="submit" class="btn btn-accent">📦 ${esc(t("స్టాక్ సేవ్ చేయి", "Save Stock Batch"))}</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>✏️ ${esc(t("వస్తువు వివరాలు మార్చు", "Edit Product Details"))}</h2>
+          <form id="pd-edit-prod-form" class="form-grid">
+            <div class="form-group"><label>${esc(t("నంబర్", "Item #"))}</label><input type="text" name="item_number" value="${esc(p.itemNumber)}" required></div>
+            <div class="form-group"><label>${esc(t("పేరు *", "Name *"))}</label><input type="text" name="name" value="${esc(p.name)}" required></div>
+            <div class="form-group"><label>${esc(t("తెలుగు పేరు", "Telugu Name"))}</label><input type="text" name="name_te" value="${esc(p.nameTe)}"></div>
+            <div class="form-group"><label>${esc(t("యూనిట్", "Unit"))}</label><input type="text" name="unit" value="${esc(p.unit)}" required></div>
+            <div class="form-group"><label>GST %</label><input type="number" step="0.01" min="0" name="gst_pct" value="${p.gstPct}"></div>
+            <div class="form-group"><label>${esc(t("అమ్మకం ధర (₹)", "Selling Price (₹)"))}</label><input type="number" step="0.01" min="0" name="selling_price" value="${p.sellingPrice}" required></div>
+            <div class="form-group"><label>${esc(t("తక్కువ స్టాక్ అలర్ట్", "Low Stock Alert"))}</label><input type="number" step="0.1" min="0" name="low_stock_threshold" value="${p.lowStockThreshold}"></div>
+            <div style="display:flex; align-items:end;"><button type="submit" class="btn">💾 ${esc(t("వివరాలు మార్చు", "Save Changes"))}</button></div>
+          </form>
+        </div>
+      </div>
+
       <div class="card">
         <h2>📜 ${esc(t("పాత మరియు కొత్త కొనుగోలు ధరల చరిత్ర", "Purchase Batch History (Old vs New Prices)"))}</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>${esc(t("తేదీ", "Purchase Date"))}</th><th class="num">${esc(t("కొన్నది", "Purchased"))}</th><th class="num">${esc(t("మిగిలింది", "Remaining"))}</th><th class="num">Excl GST</th><th class="num">Incl GST</th><th class="num">${esc(t("పాత ధర", "Prev Cost"))}</th></tr></thead>
+            <thead><tr><th>${esc(t("తేదీ", "Purchase Date"))}</th><th class="num">${esc(t("కొన్నది", "Purchased"))}</th><th class="num">${esc(t("మిగిలింది", "Remaining"))}</th><th class="num">Excl GST</th><th class="num">Incl GST</th><th class="num">${esc(t("పాత ధర", "Prev Cost"))}</th><th>${esc(t("మార్చు", "Edit"))}</th></tr></thead>
             <tbody>
               ${p.batches.map((b) => `
                 <tr>
@@ -2763,12 +2826,90 @@
                   <td class="num"><strong>${fmtInr(b.exclTax)}</strong></td>
                   <td class="num">${fmtInr(b.inclTax)}</td>
                   <td class="num">${b.prevExcl !== null ? fmtInr(b.prevExcl) : "-"}</td>
-                </tr>`).join("")}
+                  <td><button type="button" class="btn btn-secondary btn-sm batch-edit-btn" data-bid="${b.id}">✏️</button></td>
+                </tr>
+                ${ui.editingBatchId === b.id ? `
+                <tr><td colspan="7">
+                  <form class="inline-batch-edit-form form-grid" data-bid="${b.id}" style="background:rgba(248,250,252,0.95); padding:10px; border-radius:10px;">
+                    <div class="form-group"><label>${esc(t("తేదీ", "Purchase Date"))}</label><input type="date" name="purchase_date" value="${esc(b.purchaseDate)}"></div>
+                    <div class="form-group"><label>${esc(t("కొన్నది", "Qty Purchased"))}</label><input type="number" step="0.01" min="0.01" name="qty_purchased" value="${b.qtyPurchased}" required></div>
+                    <div class="form-group"><label>${esc(t("మిగిలింది", "Qty Remaining"))}</label><input type="number" step="0.01" min="0" name="qty_remaining" value="${b.qtyRemaining}" required></div>
+                    <div class="form-group"><label>${esc(t("ధర (Excl GST ₹)", "Excl Tax (₹)"))}</label><input type="number" step="0.01" min="0" name="excl_tax" value="${b.exclTax}" required></div>
+                    <div class="form-group"><label>GST %</label><input type="number" step="0.01" min="0" name="gst_pct" value="${b.gstPct}"></div>
+                    <div style="display:flex; gap:6px; align-items:end;"><button type="submit" class="btn btn-sm">💾 Save</button><button type="button" class="btn btn-secondary btn-sm cancel-batch-edit">✖</button></div>
+                  </form>
+                </td></tr>` : ""}
+              `).join("")}
             </tbody>
           </table>
         </div>
       </div>
     `;
+
+    document.getElementById("pd-add-batch-form").onsubmit = (e) => {
+      e.preventDefault();
+      const f = e.target;
+      try {
+        addBatchToProduct(raw.id, {
+          qty: f.qty.value,
+          exclTax: f.excl_tax.value,
+          gstPct: f.gst_pct.value,
+          newSellingPrice: f.selling_price.value,
+          purchaseDate: f.purchase_date.value,
+        });
+        showFlash(t("✅ కొత్త స్టాక్ బ్యాచ్ జోడించబడింది!", "New stock batch added!"));
+        render();
+      } catch (err) {
+        showFlash(err.message, "error");
+      }
+    };
+
+    document.getElementById("pd-edit-prod-form").onsubmit = (e) => {
+      e.preventDefault();
+      const f = e.target;
+      raw.itemNumber = f.item_number.value.trim() || raw.itemNumber;
+      raw.name = f.name.value.trim() || raw.name;
+      raw.nameTe = f.name_te.value.trim();
+      raw.unit = f.unit.value.trim() || "pcs";
+      raw.gstPct = Math.max(0, num(f.gst_pct.value));
+      raw.sellingPrice = Math.max(0, num(f.selling_price.value));
+      raw.lowStockThreshold = Math.max(0, num(f.low_stock_threshold.value));
+      saveState();
+      showFlash(t("✅ వస్తువు వివరాలు అప్‌డేట్ అయ్యాయి!", "Product details updated!"));
+      render();
+    };
+
+    root.querySelectorAll(".batch-edit-btn").forEach((b) => {
+      b.onclick = () => { ui.editingBatchId = Number(b.dataset.bid); render(); };
+    });
+    root.querySelectorAll(".cancel-batch-edit").forEach((b) => {
+      b.onclick = () => { ui.editingBatchId = null; render(); };
+    });
+    root.querySelectorAll(".inline-batch-edit-form").forEach((f) => {
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const batch = state.batches.find((x) => x.id === Number(f.dataset.bid));
+        if (!batch) return;
+        const qp = num(f.qty_purchased.value);
+        const qr = num(f.qty_remaining.value);
+        if (qp <= 0 || qr < 0 || qr > qp + 1e-6) {
+          showFlash(t("పరిమాణం సరిగ్గా నమోదు చేయండి.", "Remaining quantity must be between 0 and purchased quantity."), "error");
+          return;
+        }
+        const ex = Math.max(0, num(f.excl_tax.value));
+        const g = Math.max(0, num(f.gst_pct.value));
+        batch.purchaseDate = f.purchase_date.value || batch.purchaseDate;
+        batch.qtyPurchased = qp;
+        batch.qtyRemaining = qr;
+        batch.exclTax = ex;
+        batch.gstPct = g;
+        batch.inclTax = Math.round(ex * (1 + g / 100) * 100) / 100;
+        saveState();
+        ui.editingBatchId = null;
+        showFlash(t("✅ స్టాక్ బ్యాచ్ మార్చబడింది!", "Stock batch updated!"));
+        render();
+      };
+    });
   }
 
   function renderReports(root) {
