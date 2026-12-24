@@ -1299,9 +1299,14 @@
       </a>
       <div class="mobile-header-actions">
         <button type="button" class="mobile-mic-btn" data-mic-btn aria-label="Speak">🎤</button>
-        <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="main-nav-drawer">
-          ☰ ${esc(t("మెనూ", "Menu"))}
-        </button>
+        <div class="mobile-profile-wrap">
+          <button type="button" class="mobile-profile-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="Profile">👤</button>
+          <div class="mobile-profile-popover" id="mobile-profile-popover">
+            <div class="mobile-profile-name">💾 ${esc(t("బ్రౌజర్ మోడ్", "Browser Saved"))}</div>
+            <a href="#settings" class="dots-item">⚙️ ${esc(t("సెట్టింగ్స్", "Settings"))}</a>
+            <a href="#settings" id="mobile-prof-backup" class="dots-item">💾 ${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</a>
+          </div>
+        </div>
       </div>
       <div class="nav-drawer" id="main-nav-drawer">
         <nav class="nav-links" aria-label="Main Navigation">
@@ -1313,20 +1318,109 @@
       </div>
     `;
 
-    const menuToggle = document.getElementById("mobile-menu-toggle");
-    const navDrawer = document.getElementById("main-nav-drawer");
-    if (menuToggle && navDrawer) {
-      menuToggle.onclick = (e) => {
-        e.stopPropagation();
-        const isOpen = navDrawer.classList.toggle("open");
-        menuToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    const isMoreActive = p === "villages" || p === "reports" || p === "settings";
+    const mobileNavEl = document.getElementById("mobile-bottom-nav");
+    if (mobileNavEl) {
+      mobileNavEl.innerHTML = `
+        <a href="#dashboard" class="mnav-tab ${p === "dashboard" ? "active" : ""}">
+          <span class="mnav-ico">🏠</span>
+          <span>${esc(t("హోమ్", "Home"))}</span>
+        </a>
+        <a href="#sales" class="mnav-tab ${p === "sales" || p === "bill" ? "active" : ""}">
+          <span class="mnav-ico">₹</span>
+          <span>${esc(t("అమ్మకాలు", "Sales"))}</span>
+        </a>
+        <a href="#customers" class="mnav-tab ${p === "customers" || p === "customer" ? "active" : ""}">
+          <span class="mnav-ico">👥</span>
+          <span>${esc(t("కస్టమర్లు", "Customers"))}</span>
+        </a>
+        <a href="#products" class="mnav-tab ${p === "products" || p === "product" ? "active" : ""}">
+          <span class="mnav-ico">📦</span>
+          <span>${esc(t("సరుకు", "Stock"))}</span>
+        </a>
+        <button type="button" id="mobile-more-btn" class="mnav-tab ${isMoreActive ? "active" : ""}" aria-expanded="false" aria-controls="mobile-more-sheet">
+          <span class="mnav-ico">⋯</span>
+          <span>${esc(t("మరిన్ని", "More"))}</span>
+        </button>
+      `;
+    }
+
+    const moreSheetEl = document.getElementById("mobile-more-sheet");
+    if (moreSheetEl) {
+      moreSheetEl.classList.remove("open");
+      moreSheetEl.innerHTML = `
+        <div class="more-sheet-card" role="dialog" aria-label="More Features">
+          <div class="more-sheet-head">
+            <strong>${esc(t("ఇతర విభాగాలు", "More Features"))}</strong>
+            <button type="button" class="more-sheet-close" id="mobile-more-close" aria-label="Close">✖</button>
+          </div>
+          <div class="more-sheet-grid">
+            <a href="#villages" class="more-sheet-item ${p === "villages" ? "active" : ""}">
+              <span class="more-sheet-ico">🏘️</span>
+              <span>${esc(t("గ్రామాలు", "Villages"))}</span>
+            </a>
+            <a href="#reports" class="more-sheet-item ${p === "reports" ? "active" : ""}">
+              <span class="more-sheet-ico">📊</span>
+              <span>${esc(t("లాభం రిపోర్ట్", "Reports"))}</span>
+            </a>
+            <a href="#settings" class="more-sheet-item ${p === "settings" ? "active" : ""}">
+              <span class="more-sheet-ico">⚙️</span>
+              <span>${esc(t("సెట్టింగ్స్", "Settings"))}</span>
+            </a>
+            <a href="#settings" id="more-backup-link" class="more-sheet-item">
+              <span class="more-sheet-ico">💾</span>
+              <span>${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</span>
+            </a>
+          </div>
+        </div>
+      `;
+      const moreBtn = document.getElementById("mobile-more-btn");
+      const moreClose = document.getElementById("mobile-more-close");
+      const setMore = (open) => {
+        moreSheetEl.classList.toggle("open", open);
+        if (moreBtn) moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
       };
-      navDrawer.querySelectorAll("a").forEach((lnk) => {
-        lnk.addEventListener("click", () => {
-          navDrawer.classList.remove("open");
-          menuToggle.setAttribute("aria-expanded", "false");
+      if (moreBtn) {
+        moreBtn.onclick = (e) => {
+          e.stopPropagation();
+          setMore(!moreSheetEl.classList.contains("open"));
+        };
+      }
+      if (moreClose) moreClose.onclick = () => setMore(false);
+      moreSheetEl.onclick = (e) => {
+        if (e.target === moreSheetEl) setMore(false);
+      };
+      moreSheetEl.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("click", () => {
+          setMore(false);
+          if (a.id === "more-backup-link") {
+            setTimeout(() => {
+              const sec = document.getElementById("sec-backup-restore");
+              if (sec) sec.scrollIntoView({ behavior: "smooth" });
+            }, 60);
+          }
         });
       });
+    }
+
+    const profBtn = document.getElementById("mobile-profile-toggle");
+    const profPop = document.getElementById("mobile-profile-popover");
+    if (profBtn && profPop) {
+      profBtn.onclick = (e) => {
+        e.stopPropagation();
+        const open = profPop.classList.toggle("open");
+        profBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      const profBk = document.getElementById("mobile-prof-backup");
+      if (profBk) {
+        profBk.onclick = () => {
+          profPop.classList.remove("open");
+          setTimeout(() => {
+            const sec = document.getElementById("sec-backup-restore");
+            if (sec) sec.scrollIntoView({ behavior: "smooth" });
+          }, 60);
+        };
+      }
     }
 
     document.getElementById("floating-mic-label").textContent = t("మాట్లాడండి", "Speak");
@@ -2913,14 +3007,22 @@
     });
   }
 
-  document.addEventListener("click", () => {
+  document.addEventListener("click", (e) => {
     document.querySelectorAll(".dots-menu.open").forEach((m) => m.classList.remove("open"));
+    if (!e.target.closest || !e.target.closest(".mobile-profile-wrap")) {
+      const pop = document.getElementById("mobile-profile-popover");
+      const btn = document.getElementById("mobile-profile-toggle");
+      if (pop) pop.classList.remove("open");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
   });
 
   function render() {
     renderTopAndBottomNav();
     const root = document.getElementById("app-root");
     if (!root) return;
+    const container = root.closest("main.container");
+    if (container) container.scrollTop = 0;
     if (route.page === "sales") renderSales(root);
     else if (route.page === "bill") renderBillDetail(root, route.param);
     else if (route.page === "customers") renderCustomers(root);

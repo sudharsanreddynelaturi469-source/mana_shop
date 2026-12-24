@@ -733,9 +733,11 @@ class ManaShopTests(unittest.TestCase):
         header_off = home_off.split('<header class="topbar">')[1].split("</header>")[0]
         self.assertNotIn("Sri Balaji Kirana", header_off)
         self.assertNotIn("9900112233", header_off)
-        self.assertIn('id="mobile-menu-toggle"', home_off)
         self.assertIn('id="main-nav-drawer"', home_off)
-        self.assertNotIn("mobile-bottom-nav", home_off)
+        self.assertIn('id="mobile-profile-toggle"', home_off)
+        self.assertIn('id="mobile-more-btn"', home_off)
+        self.assertIn('id="mobile-more-sheet"', home_off)
+        self.assertIn("#sec-backup-restore", home_off)
 
         # 2. Turn ON top-left shop details toggle in Settings & edit phone/name
         self.client.post(

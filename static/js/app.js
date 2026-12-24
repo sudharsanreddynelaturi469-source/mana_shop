@@ -683,21 +683,43 @@
     });
   }
 
-  function initMobileMenu() {
-    const toggle = document.getElementById("mobile-menu-toggle");
-    const drawer = document.getElementById("main-nav-drawer");
-    if (!toggle || !drawer) return;
-    toggle.addEventListener("click", function (e) {
-      e.stopPropagation();
-      const open = drawer.classList.toggle("open");
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    drawer.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", function () {
-        drawer.classList.remove("open");
-        toggle.setAttribute("aria-expanded", "false");
+  function initMobileAppShell() {
+    const moreBtn = document.getElementById("mobile-more-btn");
+    const moreSheet = document.getElementById("mobile-more-sheet");
+    const moreClose = document.getElementById("mobile-more-close");
+    if (moreBtn && moreSheet) {
+      const setMore = (open) => {
+        moreSheet.classList.toggle("open", open);
+        moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      moreBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        setMore(!moreSheet.classList.contains("open"));
       });
-    });
+      if (moreClose) moreClose.addEventListener("click", () => setMore(false));
+      moreSheet.addEventListener("click", function (e) {
+        if (e.target === moreSheet) setMore(false);
+      });
+      moreSheet.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("click", () => setMore(false));
+      });
+    }
+
+    const profBtn = document.getElementById("mobile-profile-toggle");
+    const profPop = document.getElementById("mobile-profile-popover");
+    if (profBtn && profPop) {
+      profBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const open = profPop.classList.toggle("open");
+        profBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest(".mobile-profile-wrap")) {
+          profPop.classList.remove("open");
+          profBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
   }
 
   function initHeaderToggleLabels() {
@@ -734,7 +756,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     attachVoiceFieldButtons();
     initDotsMenus();
-    initMobileMenu();
+    initMobileAppShell();
     initHeaderToggleLabels();
     initSettingsSubnav();
   });

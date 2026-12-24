@@ -27,9 +27,14 @@
 
     <div class="mobile-header-actions">
       <button type="button" class="mobile-mic-btn" data-mic-btn aria-label="{{ t('మాట్లాడండి', 'Speak') }}">🎤</button>
-      <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="main-nav-drawer">
-        ☰ {{ t("మెనూ", "Menu") }}
-      </button>
+      <div class="mobile-profile-wrap">
+        <button type="button" class="mobile-profile-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="{{ t('ప్రొఫైల్', 'Profile') }}">👤</button>
+        <div class="mobile-profile-popover" id="mobile-profile-popover">
+          <div class="mobile-profile-name">👤 {{ g.user['full_name'] }}</div>
+          <a href="{{ url_for('admin_page') }}" class="dots-item">⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</a>
+          <a href="{{ url_for('logout') }}" class="dots-item dots-item-danger">🚪 {{ t("లాగౌట్", "Logout") }}</a>
+        </div>
+      </div>
     </div>
 
     <div class="nav-drawer" id="main-nav-drawer">
@@ -69,6 +74,56 @@
   <button type="button" class="floating-mic no-print" data-mic-btn title="{{ t('మాట్లాడండి', 'Speak') }}">
     🎤 {{ t("మాట్లాడండి", "Speak") }}
   </button>
+
+  <nav class="mobile-bottom-nav no-print" aria-label="Mobile Bottom Navigation">
+    <a href="{{ url_for('dashboard') }}" class="mnav-tab {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <span class="mnav-ico">🏠</span>
+      <span>{{ t("హోమ్", "Home") }}</span>
+    </a>
+    <a href="{{ url_for('sales_page') }}" class="mnav-tab {% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
+      <span class="mnav-ico">₹</span>
+      <span>{{ t("అమ్మకాలు", "Sales") }}</span>
+    </a>
+    <a href="{{ url_for('customers_page') }}" class="mnav-tab {% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
+      <span class="mnav-ico">👥</span>
+      <span>{{ t("కస్టమర్లు", "Customers") }}</span>
+    </a>
+    <a href="{{ url_for('products_page') }}" class="mnav-tab {% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
+      <span class="mnav-ico">📦</span>
+      <span>{{ t("సరుకు", "Stock") }}</span>
+    </a>
+    <button type="button" id="mobile-more-btn" class="mnav-tab {% if request.endpoint in ('villages_page', 'reports_page', 'admin_page') %}active{% endif %}" aria-expanded="false" aria-controls="mobile-more-sheet">
+      <span class="mnav-ico">⋯</span>
+      <span>{{ t("మరిన్ని", "More") }}</span>
+    </button>
+  </nav>
+
+  <div class="more-sheet-backdrop no-print" id="mobile-more-sheet">
+    <div class="more-sheet-card" role="dialog" aria-label="{{ t('ఇతర విభాగాలు', 'More Features') }}">
+      <div class="more-sheet-head">
+        <strong>{{ t("ఇతర విభాగాలు", "More Features") }}</strong>
+        <button type="button" class="more-sheet-close" id="mobile-more-close" aria-label="Close">✖</button>
+      </div>
+      <div class="more-sheet-grid">
+        <a href="{{ url_for('villages_page') }}" class="more-sheet-item {% if request.endpoint == 'villages_page' %}active{% endif %}">
+          <span class="more-sheet-ico">🏘️</span>
+          <span>{{ t("గ్రామాలు", "Villages") }}</span>
+        </a>
+        <a href="{{ url_for('reports_page') }}" class="more-sheet-item {% if request.endpoint == 'reports_page' %}active{% endif %}">
+          <span class="more-sheet-ico">📊</span>
+          <span>{{ t("లాభం రిపోర్ట్", "Reports") }}</span>
+        </a>
+        <a href="{{ url_for('admin_page') }}" class="more-sheet-item {% if request.endpoint == 'admin_page' %}active{% endif %}">
+          <span class="more-sheet-ico">⚙️</span>
+          <span>{{ t("సెట్టింగ్స్", "Settings") }}</span>
+        </a>
+        <a href="{{ url_for('admin_page') }}#sec-backup-restore" class="more-sheet-item">
+          <span class="more-sheet-ico">💾</span>
+          <span>{{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</span>
+        </a>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop no-print" id="voice-modal">
     <div class="modal-card">
