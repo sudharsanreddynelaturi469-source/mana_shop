@@ -3291,6 +3291,26 @@
       el.value = el.value.replace(/^0+(?=\d)/, "");
     }
   });
+  document.addEventListener(
+    "wheel",
+    (e) => {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+      if (document.activeElement === el) {
+        e.preventDefault();
+        const scroller = el.closest("#main-content") || document.scrollingElement;
+        if (scroller) scroller.scrollTop += e.deltaY;
+      }
+    },
+    { passive: false }
+  );
+  document.addEventListener("keydown", (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+    }
+  });
 
   document.getElementById("vm-confirm").onclick = () => {
     if (typeof pendingVoiceAction === "function") pendingVoiceAction();

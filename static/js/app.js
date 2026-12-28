@@ -1080,6 +1080,27 @@
       }
       delete el.dataset.clearedZero;
     });
+    // Prevent two-finger touchpad scroll / wheel from changing number inputs in 0.01 steps
+    document.addEventListener(
+      "wheel",
+      function (e) {
+        const el = e.target;
+        if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+        if (document.activeElement === el) {
+          e.preventDefault();
+          const scroller = el.closest("#main-content") || document.scrollingElement;
+          if (scroller) scroller.scrollTop += e.deltaY;
+        }
+      },
+      { passive: false }
+    );
+    document.addEventListener("keydown", function (e) {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
