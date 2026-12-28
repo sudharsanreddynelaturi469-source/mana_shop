@@ -1888,6 +1888,48 @@ def get_daily_report(conn, target_date: Optional[str] = None) -> Dict[str, Any]:
         (like_day,),
     ).fetchall()
 
+    sales_today_rows = conn.execute(
+        """
+        SELECT s.id, s.bill_number, s.sale_datetime, s.total_amount, s.cash_paid, s.upi_paid,
+               s.paid_amount, s.credit_amount, s.total_profit, s.notes,
+               c.id AS customer_id, c.serial_number, c.name AS customer_name, c.village
+        FROM sales s
+        LEFT JOIN customers c ON c.id = s.customer_id
+        WHERE s.sale_datetime LIKE ?
+        ORDER BY s.sale_datetime DESC, s.id DESC
+        """,
+        (like_day,),
+    ).fetchall()
+
+    sales_today = []
+    for sr in sales_today_rows:
+        sd = dict(sr)
+        si_rows = conn.execute(
+            "SELECT product_name_snapshot AS name, quantity, unit_snapshot AS unit FROM sale_items WHERE sale_id = ?",
+            (sr["id"],),
+        ).fetchall()
+        ci_rows = conn.execute(
+            "SELECT item_name AS name, quantity, unit FROM sale_custom_items WHERE sale_id = ?",
+            (sr["id"],),
+        ).fetchall()
+        all_parts = [f"{r['name']} × {r['quantity']:g} {r['unit']}" for r in list(si_rows) + list(ci_rows)]
+        sd["items_summary"] = ", ".join(all_parts) if all_parts else (sr["notes"] or "Quick sale")
+        sales_today.append(sd)
+
+    custom_items_sold = conn.execute(
+        """
+        SELECT sci.item_name AS product_name, sci.unit,
+               SUM(sci.quantity) AS qty_sold,
+               SUM(sci.line_total) AS sales_incl_tax
+        FROM sale_custom_items sci
+        JOIN sales s ON s.id = sci.sale_id
+        WHERE s.sale_datetime LIKE ?
+        GROUP BY sci.item_name, sci.unit
+        ORDER BY sales_incl_tax DESC
+        """,
+        (like_day,),
+    ).fetchall()
+
     credit_sales_today = conn.execute(
         """
         SELECT s.id, s.bill_number, s.sale_datetime, s.total_amount, s.paid_amount,
@@ -1933,6 +1975,8 @@ def get_daily_report(conn, target_date: Optional[str] = None) -> Dict[str, Any]:
         "output_gst": r2(sales_summary["output_gst"]),
         "input_gst": r2(sales_summary["input_gst"]),
         "items_sold": [dict(r) for r in items_sold],
+        "custom_items_sold": [dict(r) for r in custom_items_sold],
+        "sales_today": sales_today,
         "credit_sales_today": [dict(r) for r in credit_sales_today],
         "payments_today": [dict(r) for r in payments_today],
     }

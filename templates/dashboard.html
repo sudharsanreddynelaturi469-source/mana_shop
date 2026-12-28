@@ -74,11 +74,12 @@
 </div>
 
 <div class="kpi-grid">
-  <div class="kpi-card info">
+  <button type="button" class="kpi-card info kpi-clickable" id="kpi-total-sales" aria-expanded="false" aria-controls="todays-sales-card"
+          onclick="var c=document.getElementById('todays-sales-card'); if(c){ var open=c.style.display==='none'; c.style.display=open?'block':'none'; this.classList.toggle('active', open); this.setAttribute('aria-expanded', open?'true':'false'); if(open) c.scrollIntoView({behavior:'smooth', block:'nearest'}); }">
     <div class="kpi-label">{{ t("మొత్తం అమ్మకాలు", "Total Sales") }}</div>
     <div class="kpi-value">{{ daily.total_sales | inr }}</div>
-    <div class="kpi-sub">{{ daily.bill_count }} {{ t("బిల్లులు", "bills recorded") }}</div>
-  </div>
+    <div class="kpi-sub">{{ daily.bill_count }} {{ t("బిల్లులు", "bills recorded") }} · <span style="color:#0284c7; font-weight:700;">{{ t("వివరాలు చూడండి ▾", "Tap to view ▾") }}</span></div>
+  </button>
   <div class="kpi-card success">
     <div class="kpi-label">{{ t("వచ్చిన మొత్తం (నగదు + PhonePe)", "Money Received (Cash + PhonePe)") }}</div>
     <div class="kpi-value">{{ daily.cash_received | inr }}</div>
@@ -96,10 +97,79 @@
   </div>
 </div>
 
+<div class="card" id="todays-sales-card" style="display:none;">
+  <div class="card-head">
+    <div>
+      <h2>🧾 {{ t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today") }} ({{ daily.date | dmy }}) — {{ daily.total_sales | inr }}</h2>
+      <p class="subtitle" style="margin:2px 0 0;">{{ daily.bill_count }} {{ t("బిల్లులు నమోదయ్యాయి", "bills recorded on this date") }}</p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="{{ url_for('sales_page') }}" class="btn btn-secondary btn-sm">{{ t("అమ్మకాల పేజీ", "Open Sales Page") }}</a>
+      <button type="button" class="btn btn-secondary btn-sm"
+              onclick="document.getElementById('todays-sales-card').style.display='none'; var b=document.getElementById('kpi-total-sales'); if(b){b.classList.remove('active'); b.setAttribute('aria-expanded','false');}">✖</button>
+    </div>
+  </div>
+  {% if daily.sales_today %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t("బిల్", "Bill #") }}</th>
+          <th>{{ t("సమయం", "Date & Time") }}</th>
+          <th>{{ t("కస్టమర్", "Customer") }}</th>
+          <th>{{ t("వస్తువులు", "Items") }}</th>
+          <th class="num">{{ t("మొత్తం", "Total") }}</th>
+          <th class="num">💵 Cash</th>
+          <th class="num">📱 UPI</th>
+          <th class="num">{{ t("అప్పు", "Appu") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in daily.sales_today %}
+        <tr>
+          <td><a href="{{ url_for('bill_detail', sale_id=st.id) }}" class="serial-pill">{{ st.bill_number }}</a></td>
+          <td>{{ st.sale_datetime | dmy_dt }}</td>
+          <td>
+            {% if st.customer_id %}
+              <a href="{{ url_for('customer_detail', customer_id=st.customer_id) }}"><span class="serial-pill">#{{ st.serial_number }}</span> {{ st.customer_name }}</a>
+              <div class="subtitle" style="font-size:0.76rem;">{{ st.village }}</div>
+            {% else %}
+              {{ t("నగదు కస్టమర్", "Walk-in Cash") }}
+            {% endif %}
+          </td>
+          <td>{{ st.items_summary }}</td>
+          <td class="num"><strong>{{ st.total_amount | inr }}</strong></td>
+          <td class="num">{{ st.cash_paid | inr }}</td>
+          <td class="num">{{ st.upi_paid | inr }}</td>
+          <td class="num">
+            {% if st.credit_amount > 0 %}
+              <span class="badge badge-amber">{{ st.credit_amount | inr }}</span>
+            {% else %}
+              <span class="badge badge-green">₹0</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:rgba(241,245,249,0.8); font-weight:800;">
+          <td colspan="4">{{ t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today") }} ({{ daily.bill_count }} {{ t("బిల్లులు", "bills") }})</td>
+          <td class="num">{{ daily.total_sales | inr }}</td>
+          <td class="num" colspan="2">{{ daily.cash_from_sales | inr }} {{ t("కట్టినది", "paid") }}</td>
+          <td class="num">{{ daily.new_credit | inr }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+    <p class="subtitle">{{ t("ఈ తేదీన అమ్మకాలు నమోదు కాలేదు.", "No sales recorded for this date.") }}</p>
+  {% endif %}
+</div>
+
 <div class="grid-2">
   <div class="card">
     <h2>{{ t("ఈరోజు అమ్మిన వస్తువులు & లాభం", "Items Sold Today & Profit") }}</h2>
-    {% if daily.items_sold %}
+    {% if daily.items_sold or daily.custom_items_sold %}
     <div class="table-wrap">
       <table>
         <thead>
@@ -119,6 +189,15 @@
             <td class="num">{{ it.sales_incl_tax | inr }}</td>
             <td class="num">{{ it.cost_excl_tax | inr }}</td>
             <td class="num"><strong>{{ it.profit | inr }}</strong></td>
+          </tr>
+          {% endfor %}
+          {% for cit in daily.custom_items_sold %}
+          <tr>
+            <td><strong>{{ cit.product_name }}</strong> <span class="badge badge-amber">{{ t("రాసినది", "Written") }}</span></td>
+            <td class="num">{{ cit.qty_sold | qty }} {{ cit.unit }}</td>
+            <td class="num">{{ cit.sales_incl_tax | inr }}</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
           </tr>
           {% endfor %}
         </tbody>

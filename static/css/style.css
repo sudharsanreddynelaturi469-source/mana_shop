@@ -461,6 +461,18 @@ a:hover {
   background: rgba(255, 255, 255, 0.82);
 }
 
+button.kpi-card.kpi-clickable {
+  text-align: left;
+  font-family: inherit;
+  width: 100%;
+  cursor: pointer;
+}
+
+button.kpi-card.kpi-clickable.active {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16), var(--tile-shadow);
+}
+
 .kpi-card::before {
   content: "";
   position: absolute;

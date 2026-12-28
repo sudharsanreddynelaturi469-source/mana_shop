@@ -809,6 +809,33 @@ class ManaShopTests(unittest.TestCase):
         )
         self.assertEqual(get_customer_summary(self.conn, cid)["village"], "Siddugaripalli")
 
+    def test_dashboard_total_sales_card_shows_all_todays_bills(self):
+        cid, _ = create_customer(self.conn, name="Rama Rao", village="Prabhalaveedu")
+        record_sale(
+            self.conn,
+            custom_items=[{"item_name": "Rice Taaadu", "quantity": 1, "unit": "piece", "unit_price": 2250.0}],
+            customer_id=cid,
+            cash_paid=0.0,
+            sale_datetime="2026-12-28 10:00:00",
+        )
+        record_sale(
+            self.conn,
+            custom_items=[{"item_name": "Sugar", "quantity": 2, "unit": "kg", "unit_price": 600.0}],
+            customer_id=None,
+            cash_paid=1200.0,
+            sale_datetime="2026-12-28 11:00:00",
+        )
+        self.conn.commit()
+        self._login()
+
+        dash = self.client.get("/?date=2026-12-28").data.decode("utf-8")
+        self.assertIn('id="kpi-total-sales"', dash)
+        self.assertIn('id="todays-sales-card"', dash)
+        self.assertIn("₹3,450", dash)
+        self.assertIn("Rama Rao", dash)
+        self.assertIn("Walk-in Cash", dash)
+        self.assertIn("Rice Taaadu", dash)
+
         # 2. Turn ON top-left shop details toggle in Settings & edit phone/name
         self.client.post(
             "/admin/shop",

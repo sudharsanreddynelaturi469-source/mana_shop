@@ -1564,11 +1564,11 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card info">
+        <button type="button" class="kpi-card info kpi-clickable" id="gh-kpi-total-sales" aria-expanded="false">
           <div class="kpi-label">${esc(t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today"))}</div>
           <div class="kpi-value">${fmtInr(dr.totalSales)}</div>
-          <div class="kpi-sub">${dr.salesToday.length} ${esc(t("బిల్లులు", "bills"))}</div>
-        </div>
+          <div class="kpi-sub">${dr.salesToday.length} ${esc(t("బిల్లులు", "bills"))} · <span style="color:#0284c7; font-weight:700;">${esc(t("వివరాలు చూడండి ▾", "Tap to view ▾"))}</span></div>
+        </button>
         <div class="kpi-card success">
           <div class="kpi-label">${esc(t("వచ్చిన నగదు + PhonePe", "Cash & UPI Received"))}</div>
           <div class="kpi-value">${fmtInr(dr.cashReceivedSales)}</div>
@@ -1584,6 +1584,46 @@
           <div class="kpi-value">${fmtInr(dr.profitToday)}</div>
           <div class="kpi-sub">${esc(t("అసలు కొన్న ఖర్చు తీసివేయగా", "After actual FIFO cost"))}</div>
         </div>
+      </div>
+
+      <div class="card" id="gh-todays-sales-card" style="display:none;">
+        <div class="card-head">
+          <div>
+            <h2>🧾 ${esc(t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today"))} (${esc(fmtDmy(dr.date))}) — ${fmtInr(dr.totalSales)}</h2>
+            <p class="subtitle" style="margin:2px 0 0;">${dr.salesToday.length} ${esc(t("బిల్లులు నమోదయ్యాయి", "bills recorded on this date"))}</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <a href="#sales" class="btn btn-secondary btn-sm">${esc(t("అమ్మకాల పేజీ", "Open Sales"))}</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="gh-close-sales-card">✖</button>
+          </div>
+        </div>
+        ${dr.salesToday.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${esc(t("బిల్", "Bill #"))}</th><th>${esc(t("సమయం", "Date & Time"))}</th><th>${esc(t("కస్టమర్", "Customer"))}</th><th>${esc(t("వస్తువులు", "Items"))}</th><th class="num">${esc(t("మొత్తం", "Total"))}</th><th class="num">💵 Cash</th><th class="num">📱 UPI</th><th class="num">${esc(t("అప్పు", "Appu"))}</th></tr></thead>
+            <tbody>
+              ${dr.salesToday.map((st) => `
+                <tr>
+                  <td><a href="#bill/${st.id}" class="serial-pill">${esc(st.billNumber)}</a></td>
+                  <td>${esc(fmtDmyDt(st.saleDatetime))}</td>
+                  <td>${st.customer ? `<a href="#customer/${st.customer.id}"><span class="serial-pill">#${esc(st.customer.serialNumber)}</span> ${esc(st.customer.name)}</a>` : esc(t("నగదు కస్టమర్", "Walk-in"))}</td>
+                  <td>${esc((st.items || []).map((x) => `${x.name} × ${fmtQty(x.quantity)} ${x.unit}`).join(", ") || st.notes || "-")}</td>
+                  <td class="num"><strong>${fmtInr(st.totalAmount)}</strong></td>
+                  <td class="num">${fmtInr(st.cashPaid)}</td>
+                  <td class="num">${fmtInr(st.upiPaid)}</td>
+                  <td class="num">${st.creditAmount > 0 ? `<span class="badge badge-amber">${fmtInr(st.creditAmount)}</span>` : `<span class="badge badge-green">₹0</span>`}</td>
+                </tr>`).join("")}
+            </tbody>
+            <tfoot>
+              <tr style="background:rgba(241,245,249,0.8); font-weight:800;">
+                <td colspan="4">${esc(t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today"))} (${dr.salesToday.length} ${esc(t("బిల్లులు", "bills"))})</td>
+                <td class="num">${fmtInr(dr.totalSales)}</td>
+                <td class="num" colspan="2">${fmtInr(dr.cashReceivedSales)} ${esc(t("కట్టినది", "paid"))}</td>
+                <td class="num">${fmtInr(dr.newCredit)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>` : `<p class="subtitle">${esc(t("ఈ తేదీన అమ్మకాలు నమోదు కాలేదు.", "No sales recorded for this date."))}</p>`}
       </div>
 
       <div class="grid-2">
@@ -1657,6 +1697,26 @@
         </div>` : `<p class="subtitle">${esc(t("సరుకు లేదు.", "No stock products yet."))}</p>`}
       </div>
     `;
+
+    const ghKpiSales = document.getElementById("gh-kpi-total-sales");
+    const ghSalesCard = document.getElementById("gh-todays-sales-card");
+    const ghCloseSales = document.getElementById("gh-close-sales-card");
+    if (ghKpiSales && ghSalesCard) {
+      ghKpiSales.onclick = () => {
+        const open = ghSalesCard.style.display === "none";
+        ghSalesCard.style.display = open ? "block" : "none";
+        ghKpiSales.classList.toggle("active", open);
+        ghKpiSales.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) ghSalesCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+    }
+    if (ghCloseSales && ghSalesCard && ghKpiSales) {
+      ghCloseSales.onclick = () => {
+        ghSalesCard.style.display = "none";
+        ghKpiSales.classList.remove("active");
+        ghKpiSales.setAttribute("aria-expanded", "false");
+      };
+    }
 
     document.getElementById("dash-date-input").onchange = (e) => {
       ui.dashDate = e.target.value || todayIso();
