@@ -1008,7 +1008,36 @@
     });
   }
 
+  function initSmartNumberInputs() {
+    document.addEventListener("focusin", function (e) {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+      const v = (el.value || "").trim();
+      if (v === "0" || v === "0.0" || v === "0.00") {
+        el.dataset.clearedZero = "1";
+        if (!el.placeholder) el.placeholder = "0";
+        el.value = "";
+      }
+    });
+    document.addEventListener("input", function (e) {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+      if (/^0+\d/.test(el.value)) {
+        el.value = el.value.replace(/^0+(?=\d)/, "");
+      }
+    });
+    document.addEventListener("focusout", function (e) {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+      if (el.value === "" && el.dataset.clearedZero === "1" && el.hasAttribute("required")) {
+        el.value = "0";
+      }
+      delete el.dataset.clearedZero;
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    initSmartNumberInputs();
     attachVoiceFieldButtons();
     initDotsMenus();
     initMobileAppShell();

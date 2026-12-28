@@ -1699,11 +1699,11 @@
           </div>
           <div class="form-group">
             <label>${esc(t("💵 నగదు (Cash ₹)", "💵 Cash Paid (₹)"))}</label>
-            <input type="number" step="0.01" min="0" name="cash_paid" id="${containerId}-cash" value="0">
+            <input type="number" step="0.01" min="0" name="cash_paid" id="${containerId}-cash" placeholder="0">
           </div>
           <div class="form-group">
             <label>${esc(t("📱 PhonePe / UPI (₹)", "📱 PhonePe / UPI (₹)"))}</label>
-            <input type="number" step="0.01" min="0" name="upi_paid" id="${containerId}-upi" value="0">
+            <input type="number" step="0.01" min="0" name="upi_paid" id="${containerId}-upi" placeholder="0">
           </div>
         </div>
 
@@ -1772,7 +1772,7 @@
       div.innerHTML = `
         <div class="form-group"><label>${esc(t("వస్తువు", "Product"))}</label><select class="bw-prod"><option value="">-- Select --</option>${prodOptsHtml}</select></div>
         <div class="form-group"><label>${esc(t("పరిమాణం", "Qty"))}</label><input type="number" step="0.01" min="0.01" class="bw-qty" value="1"></div>
-        <div class="form-group"><label>${esc(t("ధర (₹)", "Rate (₹)"))}</label><input type="number" step="0.01" min="0" class="bw-price" value="0"></div>
+        <div class="form-group"><label>${esc(t("ధర (₹)", "Rate (₹)"))}</label><input type="number" step="0.01" min="0" class="bw-price" placeholder="0"></div>
         <div><button type="button" class="btn btn-secondary btn-sm bw-del">🗑️</button></div>
       `;
       const sel = div.querySelector(".bw-prod");
@@ -1798,7 +1798,7 @@
       div.innerHTML = `
         <div class="form-group"><label>${esc(t("వస్తువు పేరు", "Item Name"))}</label><input type="text" class="bw-name" placeholder="${esc(t("ఉదా: కిరాణా సామాను", "e.g. Rice / Groceries"))}"></div>
         <div class="form-group"><label>${esc(t("పరిమాణం", "Qty"))}</label><input type="number" step="0.01" min="0.01" class="bw-qty" value="1"></div>
-        <div class="form-group"><label>${esc(t("ధర (₹)", "Rate (₹)"))}</label><input type="number" step="0.01" min="0" class="bw-price" value="0"></div>
+        <div class="form-group"><label>${esc(t("ధర (₹)", "Rate (₹)"))}</label><input type="number" step="0.01" min="0" class="bw-price" placeholder="0"></div>
         <div><button type="button" class="btn btn-secondary btn-sm bw-del">🗑️</button></div>
       `;
       div.querySelector(".bw-qty").oninput = recalc;
@@ -2048,8 +2048,8 @@
         <h2>💵 ${esc(t("ఈ బిల్లుకు ఇప్పుడు చెల్లింపు నమోదు", "Pay Against This Bill Now"))} (${esc(t("మిగిలింది", "Remaining"))}: ${fmtInr(bill.billRemaining)})</h2>
         <form id="bill-pay-form" class="form-grid">
           <div class="form-group"><label>${esc(t("తేదీ", "Payment Date"))}</label><input type="date" name="payment_date" value="${esc(todayIso())}"></div>
-          <div class="form-group"><label>💵 Cash (₹)</label><input type="number" step="0.01" min="0" name="cash_amount" value="0"></div>
-          <div class="form-group"><label>📱 PhonePe / UPI (₹)</label><input type="number" step="0.01" min="0" name="upi_amount" value="0"></div>
+          <div class="form-group"><label>💵 Cash (₹)</label><input type="number" step="0.01" min="0" name="cash_amount" placeholder="0"></div>
+          <div class="form-group"><label>📱 PhonePe / UPI (₹)</label><input type="number" step="0.01" min="0" name="upi_amount" placeholder="0"></div>
           <div class="form-group"><label>${esc(t("గమనిక", "Note"))}</label><input type="text" name="note" placeholder="${esc(t("చెల్లింపు వివరాలు", "Note"))}"></div>
           <div style="display:flex; align-items:end;"><button type="submit" class="btn">✅ ${esc(t("చెల్లింపు సేవ్ చేయి", "Save Payment"))}</button></div>
         </form>
@@ -2370,8 +2370,8 @@
             </select>
           </div>
           <div class="form-group"><label>${esc(t("తేదీ", "Payment Date"))}</label><input type="date" name="payment_date" value="${esc(todayIso())}"></div>
-          <div class="form-group"><label>💵 Cash (₹)</label><input type="number" step="0.01" min="0" name="cash_amount" value="0"></div>
-          <div class="form-group"><label>📱 PhonePe / UPI (₹)</label><input type="number" step="0.01" min="0" name="upi_amount" value="0"></div>
+          <div class="form-group"><label>💵 Cash (₹)</label><input type="number" step="0.01" min="0" name="cash_amount" placeholder="0"></div>
+          <div class="form-group"><label>📱 PhonePe / UPI (₹)</label><input type="number" step="0.01" min="0" name="upi_amount" placeholder="0"></div>
           <div class="form-group"><label>${esc(t("గమనిక", "Note"))}</label><input type="text" name="note"></div>
           <div style="display:flex; align-items:end;"><button type="submit" class="btn">✅ ${esc(t("వసూలు సేవ్ చేయి", "Save Payment"))}</button></div>
         </form>
@@ -3268,6 +3268,23 @@
       }
     }
   }
+
+  document.addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+    const v = (el.value || "").trim();
+    if (v === "0" || v === "0.0" || v === "0.00") {
+      if (!el.placeholder) el.placeholder = "0";
+      el.value = "";
+    }
+  });
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== "INPUT" || el.type !== "number") return;
+    if (/^0+\d/.test(el.value)) {
+      el.value = el.value.replace(/^0+(?=\d)/, "");
+    }
+  });
 
   document.getElementById("vm-confirm").onclick = () => {
     if (typeof pendingVoiceAction === "function") pendingVoiceAction();
