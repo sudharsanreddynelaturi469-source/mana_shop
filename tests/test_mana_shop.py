@@ -386,6 +386,9 @@ class ManaShopTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.data.decode("utf-8")
         self.assertIn("Srinivas", html)
+        cust_page = self.client.get("/customers").data.decode("utf-8")
+        self.assertIn("data-bill-add-5", cust_page)
+        self.assertIn("data-bill-add-row", cust_page)
         self.assertIn("Rice", html)
         self.assertIn("Sugar", html)
 

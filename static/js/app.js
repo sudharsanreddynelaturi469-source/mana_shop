@@ -258,12 +258,8 @@
     const qtyInp = root.querySelector("[data-bill-qty]");
     const priceInp = root.querySelector("[data-bill-price]");
     const addInvBtn = root.querySelector("[data-bill-add-inv]");
-
-    const customNameInp = root.querySelector("[data-bill-cname]");
-    const customQtyInp = root.querySelector("[data-bill-cqty]");
-    const customUnitInp = root.querySelector("[data-bill-cunit]");
-    const customPriceInp = root.querySelector("[data-bill-cprice]");
-    const addCustomBtn = root.querySelector("[data-bill-add-custom]");
+    const addRowBtn = root.querySelector("[data-bill-add-row]");
+    const addFiveBtn = root.querySelector("[data-bill-add-5]");
 
     const tbody = root.querySelector("[data-bill-tbody]");
     const itemsJson = root.querySelector('input[name="items_json"]');
@@ -279,18 +275,40 @@
     const invItems = Array.isArray(cfg.initialInvItems) ? cfg.initialInvItems.map((x) => Object.assign({}, x)) : [];
     const customItems = Array.isArray(cfg.initialCustomItems) ? cfg.initialCustomItems.map((x) => Object.assign({}, x)) : [];
 
-    if (cashInp && typeof cfg.initialCashPaid === "number") cashInp.value = String(cfg.initialCashPaid);
-    if (upiInp && typeof cfg.initialUpiPaid === "number") upiInp.value = String(cfg.initialUpiPaid);
+    // Pre-populate 5 ready-to-type rows when starting a blank bill so 5 items can be entered at once
+    function pushBlankRows(count) {
+      for (let i = 0; i < count; i++) {
+        customItems.push({
+          item_name: "",
+          quantity: 1,
+          unit: "piece",
+          unit_price: "",
+          isCustom: true,
+        });
+      }
+    }
+    if (invItems.length === 0 && customItems.length === 0) {
+      pushBlankRows(5);
+    }
+
+    if (cashInp && typeof cfg.initialCashPaid === "number" && cfg.initialCashPaid > 0) cashInp.value = String(cfg.initialCashPaid);
+    if (upiInp && typeof cfg.initialUpiPaid === "number" && cfg.initialUpiPaid > 0) upiInp.value = String(cfg.initialUpiPaid);
     if (notesInp && typeof cfg.initialNotes === "string") notesInp.value = cfg.initialNotes;
 
     function syncSelectedPrice() {
       if (!prodSel || !prodSel.options.length || !priceInp) return;
       const opt = prodSel.options[prodSel.selectedIndex];
-      if (opt) priceInp.value = opt.dataset.price || "0";
+      if (opt) priceInp.value = opt.dataset.price || "";
     }
 
     function lineTotal(it) {
-      if (it.isCustom) return Math.round(it.quantity * it.unit_price * 100) / 100;
+      if (it.isCustom) {
+        const nm = (it.item_name || "").trim();
+        const pr = parseFloat(it.unit_price || "0") || 0;
+        const qt = parseFloat(it.quantity || "0") || 0;
+        if (!nm && pr <= 0) return 0;
+        return Math.round(qt * pr * 100) / 100;
+      }
       const factor = 1 + (it.gst_percent || 0) / 100;
       const raw = it.is_incl
         ? it.quantity * it.unit_selling_price
@@ -298,10 +316,25 @@
       return Math.round(raw * 100) / 100;
     }
 
+    function activeCustomItems() {
+      return customItems.filter((it) => {
+        const nm = (it.item_name || "").trim();
+        const qt = parseFloat(it.quantity || "0") || 0;
+        const pr = parseFloat(it.unit_price || "0") || 0;
+        return nm.length > 0 && qt > 0 && pr >= 0;
+      }).map((it) => ({
+        item_name: (it.item_name || "").trim(),
+        quantity: parseFloat(it.quantity || "1") || 1,
+        unit: it.unit || "piece",
+        unit_price: parseFloat(it.unit_price || "0") || 0,
+        isCustom: true,
+      }));
+    }
+
     function calcTotal() {
       let total = 0;
       invItems.forEach((it) => { total += lineTotal(it); });
-      customItems.forEach((it) => { total += lineTotal(it); });
+      activeCustomItems().forEach((it) => { total += lineTotal(it); });
       return Math.round(total * 100) / 100;
     }
 
@@ -340,37 +373,50 @@
       }
     }
 
+    const UNIT_OPTS = ["piece", "kg", "packet", "bag", "liter", "box"];
+
     function render() {
       if (tbody) {
         const rows = [];
+        let rowNum = 0;
         invItems.forEach((it, idx) => {
+          rowNum += 1;
           rows.push(`<tr>
+            <td><strong>${rowNum}</strong></td>
             <td><strong>${it.name}</strong> <span class="badge badge-blue">Stock</span></td>
-            <td class="num"><input type="number" step="0.01" min="0.01" value="${it.quantity}" data-edit-inv-qty="${idx}" data-no-voice="1" style="width:74px;min-height:34px;padding:4px 6px;"> ${it.unit}</td>
-            <td class="num"><input type="number" step="0.01" min="0" value="${it.unit_selling_price}" data-edit-inv-price="${idx}" data-no-voice="1" style="width:82px;min-height:34px;padding:4px 6px;"></td>
+            <td class="num"><input type="number" step="0.01" min="0.01" value="${it.quantity}" data-edit-inv-qty="${idx}" data-no-voice="1" style="width:70px;min-height:36px;padding:4px 6px;"></td>
+            <td>${it.unit}</td>
+            <td class="num"><input type="number" step="0.01" min="0" value="${it.unit_selling_price}" data-edit-inv-price="${idx}" data-no-voice="1" style="width:82px;min-height:36px;padding:4px 6px;"></td>
             <td class="num"><strong data-inv-line="${idx}">₹${lineTotal(it).toFixed(2)}</strong></td>
             <td><button type="button" class="btn btn-danger btn-sm" data-rm-inv="${idx}">✖</button></td>
           </tr>`);
         });
         customItems.forEach((it, idx) => {
+          rowNum += 1;
+          const unitOpts = UNIT_OPTS.map((u) => `<option value="${u}" ${it.unit === u ? "selected" : ""}>${u}</option>`).join("");
+          const priceAttr = (it.unit_price !== "" && it.unit_price !== null && it.unit_price !== undefined && parseFloat(it.unit_price) > 0)
+            ? `value="${it.unit_price}"`
+            : "";
           rows.push(`<tr>
-            <td><input type="text" value="${it.item_name.replace(/"/g, "&quot;")}" data-edit-cust-name="${idx}" data-no-voice="1" style="min-width:110px;min-height:34px;padding:4px 8px;"></td>
-            <td class="num"><input type="number" step="0.01" min="0.01" value="${it.quantity}" data-edit-cust-qty="${idx}" data-no-voice="1" style="width:74px;min-height:34px;padding:4px 6px;"> ${it.unit}</td>
-            <td class="num"><input type="number" step="0.01" min="0" value="${it.unit_price}" data-edit-cust-price="${idx}" data-no-voice="1" style="width:82px;min-height:34px;padding:4px 6px;"></td>
+            <td><strong>${rowNum}</strong></td>
+            <td><input type="text" value="${(it.item_name || "").replace(/"/g, "&quot;")}" placeholder="Item ${rowNum} name..." data-edit-cust-name="${idx}" style="min-width:130px;min-height:36px;padding:4px 8px;"></td>
+            <td class="num"><input type="number" step="0.01" min="0.01" value="${it.quantity || 1}" data-edit-cust-qty="${idx}" data-no-voice="1" style="width:70px;min-height:36px;padding:4px 6px;"></td>
+            <td><select data-edit-cust-unit="${idx}" style="width:88px;min-height:36px;padding:4px 6px;">${unitOpts}</select></td>
+            <td class="num"><input type="number" step="0.01" min="0" ${priceAttr} placeholder="0" data-edit-cust-price="${idx}" data-no-voice="1" style="width:84px;min-height:36px;padding:4px 6px;"></td>
             <td class="num"><strong data-cust-line="${idx}">₹${lineTotal(it).toFixed(2)}</strong></td>
             <td><button type="button" class="btn btn-danger btn-sm" data-rm-cust="${idx}">✖</button></td>
           </tr>`);
         });
 
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="5" class="subtitle">' +
-            (cfg.emptyText || "Add one or more items above (optional).") +
+          tbody.innerHTML = '<tr><td colspan="7" class="subtitle">' +
+            (cfg.emptyText || "Add one or more items above or click + 5 Rows.") +
             "</td></tr>";
         } else {
           tbody.innerHTML = rows.join("");
           function syncJsonAndTotals() {
             if (itemsJson) itemsJson.value = JSON.stringify(invItems);
-            if (customJson) customJson.value = JSON.stringify(customItems);
+            if (customJson) customJson.value = JSON.stringify(activeCustomItems());
             invItems.forEach((it, i) => {
               const el = tbody.querySelector(`[data-inv-line="${i}"]`);
               if (el) el.textContent = "₹" + lineTotal(it).toFixed(2);
@@ -409,10 +455,17 @@
               syncJsonAndTotals();
             });
           });
+          tbody.querySelectorAll("[data-edit-cust-unit]").forEach((sel) => {
+            sel.addEventListener("change", function () {
+              const i = parseInt(this.dataset.editCustUnit, 10);
+              customItems[i].unit = this.value;
+              syncJsonAndTotals();
+            });
+          });
           tbody.querySelectorAll("[data-edit-cust-price]").forEach((inp) => {
             inp.addEventListener("input", function () {
               const i = parseInt(this.dataset.editCustPrice, 10);
-              customItems[i].unit_price = Math.max(0, parseFloat(this.value) || 0);
+              customItems[i].unit_price = this.value === "" ? "" : Math.max(0, parseFloat(this.value) || 0);
               syncJsonAndTotals();
             });
           });
@@ -431,8 +484,9 @@
         }
       }
       if (itemsJson) itemsJson.value = JSON.stringify(invItems);
-      if (customJson) customJson.value = JSON.stringify(customItems);
+      if (customJson) customJson.value = JSON.stringify(activeCustomItems());
       updatePreview();
+      attachVoiceFieldButtons();
     }
 
     if (prodSel) {
@@ -461,23 +515,15 @@
       });
     }
 
-    if (addCustomBtn) {
-      addCustomBtn.addEventListener("click", function () {
-        const name = (customNameInp && customNameInp.value || "").trim();
-        const qty = parseFloat((customQtyInp && customQtyInp.value) || "0") || 0;
-        const unit = (customUnitInp && customUnitInp.value || "piece").trim() || "piece";
-        const price = parseFloat((customPriceInp && customPriceInp.value) || "0") || 0;
-        if (!name || qty <= 0 || price < 0) return;
-        customItems.push({
-          item_name: name,
-          quantity: qty,
-          unit: unit,
-          unit_price: price,
-          isCustom: true,
-        });
-        if (customNameInp) customNameInp.value = "";
-        if (customQtyInp) customQtyInp.value = "1";
-        if (customPriceInp) customPriceInp.value = "";
+    if (addRowBtn) {
+      addRowBtn.addEventListener("click", function () {
+        pushBlankRows(1);
+        render();
+      });
+    }
+    if (addFiveBtn) {
+      addFiveBtn.addEventListener("click", function () {
+        pushBlankRows(5);
         render();
       });
     }
@@ -488,14 +534,14 @@
         const total = calcTotal();
         if (!cashInp || !upiInp) return;
         if (mode === "cash") {
-          cashInp.value = total.toFixed(2);
-          upiInp.value = "0";
+          cashInp.value = total > 0 ? total.toFixed(2) : "";
+          upiInp.value = "";
         } else if (mode === "upi") {
-          cashInp.value = "0";
-          upiInp.value = total.toFixed(2);
+          cashInp.value = "";
+          upiInp.value = total > 0 ? total.toFixed(2) : "";
         } else if (mode === "credit") {
-          cashInp.value = "0";
-          upiInp.value = "0";
+          cashInp.value = "";
+          upiInp.value = "";
         }
         updatePreview();
       });

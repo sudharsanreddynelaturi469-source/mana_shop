@@ -1710,9 +1710,10 @@
         <div class="bill-widget">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <strong>🛒 ${esc(t("వస్తువులు జోడించండి (స్టాక్ లేదా ఇతర వస్తువు)", "Add Items (Catalog Stock or Custom Item)"))}</strong>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary btn-sm" id="${containerId}-add-stock">+ ${esc(t("స్టాక్ వస్తువు", "Add Stock Item"))}</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="${containerId}-add-custom">+ ${esc(t("ఇతర వస్తువు", "Add Custom Item"))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="${containerId}-add-custom">+ ${esc(t("1 వరుస", "Add 1 Row"))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="${containerId}-add-5">+ ${esc(t("5 వరుసలు", "Add 5 Rows"))}</button>
             </div>
           </div>
           <div id="${containerId}-rows" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -1811,10 +1812,11 @@
 
     document.getElementById(`${containerId}-add-stock`).onclick = addStockRow;
     document.getElementById(`${containerId}-add-custom`).onclick = addCustomRow;
+    const add5Btn = document.getElementById(`${containerId}-add-5`);
+    if (add5Btn) add5Btn.onclick = () => { for (let i = 0; i < 5; i++) addCustomRow(); };
     cashIn.oninput = recalc;
     upiIn.oninput = recalc;
-    if (state.products.length > 0) addStockRow();
-    else addCustomRow();
+    for (let i = 0; i < 5; i++) addCustomRow();
 
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -2231,7 +2233,7 @@
       div.className = "bw-row form-grid";
       div.dataset.kind = "stock";
       div.style.cssText = "align-items:end; background:rgba(255,255,255,0.65); padding:10px; border-radius:12px;";
-      div.innerHTML = `<div class="form-group"><label>${esc(t("వస్తువు", "Product"))}</label><select class="bw-prod"><option value="">-- Select --</option>${prodOptsHtml}</select></div><div class="form-group"><label>Qty</label><input type="number" step="0.01" min="0.01" class="bw-qty" value="1"></div><div class="form-group"><label>Rate (₹)</label><input type="number" step="0.01" min="0" class="bw-price" value="0"></div><div><button type="button" class="btn btn-secondary btn-sm bw-del">🗑️</button></div>`;
+      div.innerHTML = `<div class="form-group"><label>${esc(t("వస్తువు", "Product"))}</label><select class="bw-prod"><option value="">-- Select --</option>${prodOptsHtml}</select></div><div class="form-group"><label>Qty</label><input type="number" step="0.01" min="0.01" class="bw-qty" value="1"></div><div class="form-group"><label>Rate (₹)</label><input type="number" step="0.01" min="0" class="bw-price" placeholder="0"></div><div><button type="button" class="btn btn-secondary btn-sm bw-del">🗑️</button></div>`;
       div.querySelector(".bw-prod").onchange = (ev) => {
         const opt = ev.target.options[ev.target.selectedIndex];
         if (opt && opt.dataset.price) div.querySelector(".bw-price").value = opt.dataset.price;
@@ -2243,18 +2245,22 @@
       initRows.appendChild(div);
       attachInlineFieldMics(div);
     };
-    document.getElementById("cust-init-add-custom").onclick = () => {
+    const addCustInitRow = () => {
       const div = document.createElement("div");
       div.className = "bw-row form-grid";
       div.dataset.kind = "custom";
       div.style.cssText = "align-items:end; background:rgba(255,255,255,0.65); padding:10px; border-radius:12px;";
-      div.innerHTML = `<div class="form-group"><label>${esc(t("వస్తువు పేరు", "Item Name"))}</label><input type="text" class="bw-name"></div><div class="form-group"><label>Qty</label><input type="number" step="0.01" min="0.01" class="bw-qty" value="1"></div><div class="form-group"><label>Rate (₹)</label><input type="number" step="0.01" min="0" class="bw-price" value="0"></div><div><button type="button" class="btn btn-secondary btn-sm bw-del">🗑️</button></div>`;
+      div.innerHTML = `<div class="form-group"><label>${esc(t("వస్తువు పేరు", "Item Name"))}</label><input type="text" class="bw-name" placeholder="Item name..."></div><div class="form-group"><label>Qty</label><input type="number" step="0.01" min="0.01" class="bw-qty" value="1"></div><div class="form-group"><label>Rate (₹)</label><input type="number" step="0.01" min="0" class="bw-price" placeholder="0"></div><div><button type="button" class="btn btn-secondary btn-sm bw-del">🗑️</button></div>`;
       div.querySelector(".bw-qty").oninput = recalcInit;
       div.querySelector(".bw-price").oninput = recalcInit;
       div.querySelector(".bw-del").onclick = () => { div.remove(); recalcInit(); };
       initRows.appendChild(div);
       attachInlineFieldMics(div);
     };
+    document.getElementById("cust-init-add-custom").onclick = addCustInitRow;
+    const custAdd5 = document.getElementById("cust-init-add-5");
+    if (custAdd5) custAdd5.onclick = () => { for (let i = 0; i < 5; i++) addCustInitRow(); };
+    for (let i = 0; i < 5; i++) addCustInitRow();
     initCash.oninput = recalcInit;
     initUpi.oninput = recalcInit;
 
