@@ -12,7 +12,9 @@
   {% if g.user %}
   <header class="topbar">
     <a href="{{ url_for('dashboard') }}" class="brand" data-spa-nav>
-      <span class="brand-logo">🏪</span>
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M9 21v-5h6v5"/></svg>
+      </span>
       <span>
         {% if shop['show_header_shop_details'] %}
           {{ shop['shop_name'] or t("మన షాప్", "Mana Shop") }}
@@ -26,17 +28,26 @@
     </a>
 
     <div class="header-right">
-      <button type="button" class="header-icon-btn" id="quick-search-toggle" title="{{ t('వెతకండి', 'Search') }}" aria-label="{{ t('వెతకండి', 'Search') }}">🔍</button>
-      <button type="button" class="header-icon-btn header-mic-btn" data-mic-btn title="{{ t('మాట్లాడండి', 'Speak') }}" aria-label="{{ t('మాట్లాడండి', 'Speak') }}">🎤</button>
+      <button type="button" class="header-icon-btn" id="quick-search-toggle" title="{{ t('వెతకండి', 'Search') }}" aria-label="{{ t('వెతకండి', 'Search') }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button type="button" class="header-icon-btn header-mic-btn" data-mic-btn title="{{ t('మాట్లాడండి', 'Speak') }}" aria-label="{{ t('మాట్లాడండి', 'Speak') }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>
+      </button>
       <div class="mobile-profile-wrap">
-        <button type="button" class="header-icon-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="{{ t('ప్రొఫైల్', 'Profile') }}">👤</button>
+        <button type="button" class="header-icon-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="{{ t('ప్రొఫైల్', 'Profile') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        </button>
         <div class="mobile-profile-popover" id="mobile-profile-popover">
-          <div class="mobile-profile-name">👤 {{ g.user['full_name'] }}</div>
-          <a href="{{ url_for('admin_page') }}" class="dots-item" data-spa-nav>⚙️ {{ t("సెట్టింగ్స్", "Settings") }}</a>
-          <a href="{{ url_for('logout') }}" class="dots-item dots-item-danger">🚪 {{ t("లాగౌట్", "Logout") }}</a>
+          <div class="mobile-profile-name">{{ g.user['full_name'] }}</div>
+          <a href="{{ url_for('admin_page') }}" class="dots-item" data-spa-nav>{{ t("సెట్టింగ్స్", "Settings") }}</a>
+          <a href="{{ url_for('logout') }}" class="dots-item dots-item-danger">{{ t("లాగౌట్", "Logout") }}</a>
         </div>
       </div>
-      <span class="user-chip desktop-only">👤 {{ g.user['full_name'] }}</span>
+      <span class="user-chip desktop-only">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        {{ g.user['full_name'] }}
+      </span>
       <a href="{{ url_for('logout') }}" class="btn-logout desktop-only">{{ t("లాగౌట్", "Logout") }}</a>
     </div>
   </header>
@@ -46,30 +57,40 @@
     {% if g.user %}
     <aside class="app-sidebar no-print" id="main-nav-drawer" aria-label="Desktop Navigation">
       <nav class="sidebar-links" aria-label="Main Navigation">
+        <div class="sidebar-section-label">{{ t("షాప్ & అమ్మకాలు", "Shop") }}</div>
         <a href="{{ url_for('dashboard') }}" data-spa-nav data-nav-key="dashboard" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
-          <span class="snav-ico">🏠</span><span>{{ t("హోమ్", "Home") }}</span>
-        </a>
-        <a href="{{ url_for('products_page') }}" data-spa-nav data-nav-key="products" class="{% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
-          <span class="snav-ico">📦</span><span>{{ t("సరుకు", "Products") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <span>{{ t("హోమ్", "Home") }}</span>
         </a>
         <a href="{{ url_for('sales_page') }}" data-spa-nav data-nav-key="sales" class="{% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
-          <span class="snav-ico">₹</span><span>{{ t("అమ్మకాలు", "Sales") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
+          <span>{{ t("అమ్మకాలు", "Sales") }}</span>
         </a>
         <a href="{{ url_for('customers_page') }}" data-spa-nav data-nav-key="customers" class="{% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
-          <span class="snav-ico">👥</span><span>{{ t("కస్టమర్లు", "Customers") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17.5" cy="8.5" r="2.5"/><path d="M18 14.5a5 5 0 0 1 4 5.5"/></svg></span>
+          <span>{{ t("కస్టమర్లు", "Customers") }}</span>
+        </a>
+        <a href="{{ url_for('products_page') }}" data-spa-nav data-nav-key="products" class="{% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
+          <span>{{ t("సరుకు", "Products") }}</span>
         </a>
         <div class="sidebar-divider"></div>
+        <div class="sidebar-section-label">{{ t("రిపోర్టులు & సెట్టింగ్స్", "Insights & Admin") }}</div>
         <a href="{{ url_for('villages_page') }}" data-spa-nav data-nav-key="villages" class="{% if request.endpoint == 'villages_page' %}active{% endif %}">
-          <span class="snav-ico">🏘️</span><span>{{ t("గ్రామాలు", "Villages") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span>
+          <span>{{ t("గ్రామాలు", "Villages") }}</span>
         </a>
         <a href="{{ url_for('reports_page') }}" data-spa-nav data-nav-key="reports" class="{% if request.endpoint == 'reports_page' %}active{% endif %}">
-          <span class="snav-ico">📊</span><span>{{ t("లాభం", "Reports") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg></span>
+          <span>{{ t("లాభం", "Reports") }}</span>
         </a>
         <a href="{{ url_for('admin_page') }}" data-spa-nav data-nav-key="settings" class="{% if request.endpoint == 'admin_page' %}active{% endif %}">
-          <span class="snav-ico">⚙️</span><span>{{ t("సెట్టింగ్స్", "Settings") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z"/></svg></span>
+          <span>{{ t("సెట్టింగ్స్", "Settings") }}</span>
         </a>
         <a href="{{ url_for('admin_page') }}#sec-backup-restore" data-spa-nav data-nav-key="backup">
-          <span class="snav-ico">💾</span><span>{{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</span>
+          <span class="snav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></span>
+          <span>{{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</span>
         </a>
       </nav>
     </aside>
@@ -93,23 +114,23 @@
   {% if g.user %}
   <nav class="mobile-bottom-nav no-print" aria-label="Mobile Bottom Navigation">
     <a href="{{ url_for('dashboard') }}" data-spa-nav data-nav-key="dashboard" class="mnav-tab {% if request.endpoint == 'dashboard' %}active{% endif %}">
-      <span class="mnav-ico">🏠</span>
+      <span class="mnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
       <span>{{ t("హోమ్", "Home") }}</span>
     </a>
-    <a href="{{ url_for('products_page') }}" data-spa-nav data-nav-key="products" class="mnav-tab {% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
-      <span class="mnav-ico">📦</span>
-      <span>{{ t("సరుకు", "Products") }}</span>
-    </a>
     <a href="{{ url_for('sales_page') }}" data-spa-nav data-nav-key="sales" class="mnav-tab {% if request.endpoint in ('sales_page', 'bill_detail') %}active{% endif %}">
-      <span class="mnav-ico">₹</span>
+      <span class="mnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
       <span>{{ t("అమ్మకాలు", "Sales") }}</span>
     </a>
     <a href="{{ url_for('customers_page') }}" data-spa-nav data-nav-key="customers" class="mnav-tab {% if request.endpoint in ('customers_page', 'customer_detail') %}active{% endif %}">
-      <span class="mnav-ico">👥</span>
+      <span class="mnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17.5" cy="8.5" r="2.5"/><path d="M18 14.5a5 5 0 0 1 4 5.5"/></svg></span>
       <span>{{ t("కస్టమర్లు", "Customers") }}</span>
     </a>
+    <a href="{{ url_for('products_page') }}" data-spa-nav data-nav-key="products" class="mnav-tab {% if request.endpoint in ('products_page', 'product_detail') %}active{% endif %}">
+      <span class="mnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
+      <span>{{ t("సరుకు", "Products") }}</span>
+    </a>
     <button type="button" id="mobile-more-btn" data-nav-key="more" class="mnav-tab {% if request.endpoint in ('villages_page', 'reports_page', 'admin_page') %}active{% endif %}" aria-expanded="false" aria-controls="mobile-more-sheet">
-      <span class="mnav-ico">⋯</span>
+      <span class="mnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
       <span>{{ t("మరిన్ని", "More") }}</span>
     </button>
   </nav>
@@ -122,19 +143,19 @@
       </div>
       <div class="more-sheet-grid">
         <a href="{{ url_for('villages_page') }}" data-spa-nav data-nav-key="villages" class="more-sheet-item {% if request.endpoint == 'villages_page' %}active{% endif %}">
-          <span class="more-sheet-ico">🏘️</span>
+          <span class="more-sheet-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span>
           <span>{{ t("గ్రామాలు", "Villages") }}</span>
         </a>
         <a href="{{ url_for('reports_page') }}" data-spa-nav data-nav-key="reports" class="more-sheet-item {% if request.endpoint == 'reports_page' %}active{% endif %}">
-          <span class="more-sheet-ico">📊</span>
+          <span class="more-sheet-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg></span>
           <span>{{ t("లాభం రిపోర్ట్", "Reports") }}</span>
         </a>
         <a href="{{ url_for('admin_page') }}" data-spa-nav data-nav-key="settings" class="more-sheet-item {% if request.endpoint == 'admin_page' %}active{% endif %}">
-          <span class="more-sheet-ico">⚙️</span>
+          <span class="more-sheet-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z"/></svg></span>
           <span>{{ t("సెట్టింగ్స్", "Settings") }}</span>
         </a>
         <a href="{{ url_for('admin_page') }}#sec-backup-restore" data-spa-nav data-nav-key="backup" class="more-sheet-item">
-          <span class="more-sheet-ico">💾</span>
+          <span class="more-sheet-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></span>
           <span>{{ t("బ్యాకప్ & రిస్టోర్", "Backup & Restore") }}</span>
         </a>
       </div>

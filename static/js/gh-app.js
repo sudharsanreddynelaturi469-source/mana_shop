@@ -1298,7 +1298,9 @@
 
     document.getElementById("topbar").innerHTML = `
       <a href="#dashboard" class="brand">
-        <span class="brand-logo">🏪</span>
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M9 21v-5h6v5"/></svg>
+        </span>
         <span>
           ${s.showHeaderShopDetails ? `
             ${esc(s.shopName || "Mana Shop")}
@@ -1307,33 +1309,54 @@
         </span>
       </a>
       <div class="header-right">
-        <button type="button" class="header-icon-btn" id="quick-search-toggle" title="${esc(t("వెతకండి", "Search"))}" aria-label="Search">🔍</button>
-        <button type="button" class="header-icon-btn header-mic-btn" data-mic-btn aria-label="Speak">🎤</button>
+        <button type="button" class="header-icon-btn" id="quick-search-toggle" title="${esc(t("వెతకండి", "Search"))}" aria-label="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button type="button" class="header-icon-btn header-mic-btn" data-mic-btn aria-label="Speak">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>
+        </button>
         <div class="mobile-profile-wrap">
-          <button type="button" class="header-icon-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="Profile">👤</button>
+          <button type="button" class="header-icon-btn" id="mobile-profile-toggle" aria-expanded="false" aria-label="Profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          </button>
           <div class="mobile-profile-popover" id="mobile-profile-popover">
-            <div class="mobile-profile-name">💾 ${esc(t("బ్రౌజర్ మోడ్", "Browser Saved"))}</div>
-            <a href="#settings" class="dots-item">⚙️ ${esc(t("సెట్టింగ్స్", "Settings"))}</a>
-            <a href="#settings" id="mobile-prof-backup" class="dots-item">💾 ${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</a>
+            <div class="mobile-profile-name">${esc(t("బ్రౌజర్ మోడ్", "Browser Saved"))}</div>
+            <a href="#settings" class="dots-item">${esc(t("సెట్టింగ్స్", "Settings"))}</a>
+            <a href="#settings" id="mobile-prof-backup" class="dots-item">${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</a>
           </div>
         </div>
-        <span class="user-chip desktop-only" title="Saved locally in browser">💾 ${t("బ్రౌజర్ మోడ్", "Browser Saved")}</span>
+        <span class="user-chip desktop-only" title="Saved locally in browser">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          ${t("బ్రౌజర్ మోడ్", "Browser Saved")}
+        </span>
       </div>
     `;
+
+    const icoHome = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`;
+    const icoSales = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>`;
+    const icoCustomers = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17.5" cy="8.5" r="2.5"/><path d="M18 14.5a5 5 0 0 1 4 5.5"/></svg>`;
+    const icoProducts = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>`;
+    const icoVillages = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`;
+    const icoReports = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg>`;
+    const icoSettings = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z"/></svg>`;
+    const icoBackup = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>`;
+    const icoMore = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
 
     const sidebarEl = document.getElementById("app-sidebar");
     if (sidebarEl) {
       sidebarEl.innerHTML = `
         <nav class="sidebar-links" aria-label="Main Navigation">
-          <a href="#dashboard" class="${p === "dashboard" ? "active" : ""}"><span class="snav-ico">🏠</span><span>${esc(t("హోమ్", "Home"))}</span></a>
-          <a href="#products" class="${isProducts ? "active" : ""}"><span class="snav-ico">📦</span><span>${esc(t("సరుకు", "Products"))}</span></a>
-          <a href="#sales" class="${isSales ? "active" : ""}"><span class="snav-ico">₹</span><span>${esc(t("అమ్మకాలు", "Sales"))}</span></a>
-          <a href="#customers" class="${isCustomers ? "active" : ""}"><span class="snav-ico">👥</span><span>${esc(t("కస్టమర్లు", "Customers"))}</span></a>
+          <div class="sidebar-section-label">${esc(t("షాప్ & అమ్మకాలు", "Shop"))}</div>
+          <a href="#dashboard" class="${p === "dashboard" ? "active" : ""}"><span class="snav-ico">${icoHome}</span><span>${esc(t("హోమ్", "Home"))}</span></a>
+          <a href="#sales" class="${isSales ? "active" : ""}"><span class="snav-ico">${icoSales}</span><span>${esc(t("అమ్మకాలు", "Sales"))}</span></a>
+          <a href="#customers" class="${isCustomers ? "active" : ""}"><span class="snav-ico">${icoCustomers}</span><span>${esc(t("కస్టమర్లు", "Customers"))}</span></a>
+          <a href="#products" class="${isProducts ? "active" : ""}"><span class="snav-ico">${icoProducts}</span><span>${esc(t("సరుకు", "Products"))}</span></a>
           <div class="sidebar-divider"></div>
-          <a href="#villages" class="${p === "villages" ? "active" : ""}"><span class="snav-ico">🏘️</span><span>${esc(t("గ్రామాలు", "Villages"))}</span></a>
-          <a href="#reports" class="${p === "reports" ? "active" : ""}"><span class="snav-ico">📊</span><span>${esc(t("లాభం", "Reports"))}</span></a>
-          <a href="#settings" class="${p === "settings" ? "active" : ""}"><span class="snav-ico">⚙️</span><span>${esc(t("సెట్టింగ్స్", "Settings"))}</span></a>
-          <a href="#settings" id="sidebar-backup-link"><span class="snav-ico">💾</span><span>${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</span></a>
+          <div class="sidebar-section-label">${esc(t("రిపోర్టులు & సెట్టింగ్స్", "Insights & Admin"))}</div>
+          <a href="#villages" class="${p === "villages" ? "active" : ""}"><span class="snav-ico">${icoVillages}</span><span>${esc(t("గ్రామాలు", "Villages"))}</span></a>
+          <a href="#reports" class="${p === "reports" ? "active" : ""}"><span class="snav-ico">${icoReports}</span><span>${esc(t("లాభం", "Reports"))}</span></a>
+          <a href="#settings" class="${p === "settings" ? "active" : ""}"><span class="snav-ico">${icoSettings}</span><span>${esc(t("సెట్టింగ్స్", "Settings"))}</span></a>
+          <a href="#settings" id="sidebar-backup-link"><span class="snav-ico">${icoBackup}</span><span>${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</span></a>
         </nav>
       `;
       const sbBk = document.getElementById("sidebar-backup-link");
@@ -1351,23 +1374,23 @@
     if (mobileNavEl) {
       mobileNavEl.innerHTML = `
         <a href="#dashboard" class="mnav-tab ${p === "dashboard" ? "active" : ""}">
-          <span class="mnav-ico">🏠</span>
+          <span class="mnav-ico">${icoHome}</span>
           <span>${esc(t("హోమ్", "Home"))}</span>
         </a>
-        <a href="#products" class="mnav-tab ${isProducts ? "active" : ""}">
-          <span class="mnav-ico">📦</span>
-          <span>${esc(t("సరుకు", "Products"))}</span>
-        </a>
         <a href="#sales" class="mnav-tab ${isSales ? "active" : ""}">
-          <span class="mnav-ico">₹</span>
+          <span class="mnav-ico">${icoSales}</span>
           <span>${esc(t("అమ్మకాలు", "Sales"))}</span>
         </a>
         <a href="#customers" class="mnav-tab ${isCustomers ? "active" : ""}">
-          <span class="mnav-ico">👥</span>
+          <span class="mnav-ico">${icoCustomers}</span>
           <span>${esc(t("కస్టమర్లు", "Customers"))}</span>
         </a>
+        <a href="#products" class="mnav-tab ${isProducts ? "active" : ""}">
+          <span class="mnav-ico">${icoProducts}</span>
+          <span>${esc(t("సరుకు", "Products"))}</span>
+        </a>
         <button type="button" id="mobile-more-btn" class="mnav-tab ${isMoreActive ? "active" : ""}" aria-expanded="false" aria-controls="mobile-more-sheet">
-          <span class="mnav-ico">⋯</span>
+          <span class="mnav-ico">${icoMore}</span>
           <span>${esc(t("మరిన్ని", "More"))}</span>
         </button>
       `;
@@ -1384,19 +1407,19 @@
           </div>
           <div class="more-sheet-grid">
             <a href="#villages" class="more-sheet-item ${p === "villages" ? "active" : ""}">
-              <span class="more-sheet-ico">🏘️</span>
+              <span class="more-sheet-ico">${icoVillages}</span>
               <span>${esc(t("గ్రామాలు", "Villages"))}</span>
             </a>
             <a href="#reports" class="more-sheet-item ${p === "reports" ? "active" : ""}">
-              <span class="more-sheet-ico">📊</span>
+              <span class="more-sheet-ico">${icoReports}</span>
               <span>${esc(t("లాభం రిపోర్ట్", "Reports"))}</span>
             </a>
             <a href="#settings" class="more-sheet-item ${p === "settings" ? "active" : ""}">
-              <span class="more-sheet-ico">⚙️</span>
+              <span class="more-sheet-ico">${icoSettings}</span>
               <span>${esc(t("సెట్టింగ్స్", "Settings"))}</span>
             </a>
             <a href="#settings" id="more-backup-link" class="more-sheet-item">
-              <span class="more-sheet-ico">💾</span>
+              <span class="more-sheet-ico">${icoBackup}</span>
               <span>${esc(t("బ్యాకప్ & రిస్టోర్", "Backup & Restore"))}</span>
             </a>
           </div>
@@ -1524,33 +1547,6 @@
     const totalPendingAll = activeCustomers().reduce((acc, c) => acc + getCustomerSummary(c.id).pendingBalance, 0);
 
     root.innerHTML = `
-      <section class="voice-hero">
-        <div class="voice-hero-top">
-          <div>
-            <h2 style="margin:0 0 4px;">🎤 ${esc(t("మన షాప్ — వాయిస్ అసిస్టెంట్", "Mana Shop — Voice Assistant"))}</h2>
-            <p class="subtitle" style="margin:0;">${esc(t("పైనున్న 🎤 మైక్ బటన్ నొక్కి తెలుగులో లేదా ఇంగ్లీష్‌లో సహజంగా మాట్లాడండి. సేవ్ చేసే ముందు వివరాలు చదివి వినిపిస్తాము.", "Tap the 🎤 mic at the top and speak naturally in Telugu or English. Readback confirmation appears before saving."))}</p>
-          </div>
-        </div>
-        <div class="voice-text-row">
-          <input type="text" id="voice-text-input" data-no-mic placeholder="${esc(t("ఉదా: రమేష్ కి 2000 రూపాయల వస్తువులు ఇచ్చాను...", "Type or speak command, e.g. Ramesh gave 2000 items..."))}">
-          <button type="button" id="voice-run-btn" class="btn">${esc(t("చెప్పు / నడుపు", "Run Command"))}</button>
-        </div>
-        <div class="voice-chips">
-          <button type="button" class="voice-chip" data-chip="రమేష్ కి 2000 రూపాయల వస్తువులు ఇచ్చాను">💬 రమేష్ కి 2000 వస్తువులు</button>
-          <button type="button" class="voice-chip" data-chip="రమేష్ 500 రూపాయలు ఇచ్చాడు">💵 రమేష్ 500 ఇచ్చాడు</button>
-          <button type="button" class="voice-chip" data-chip="ఈరోజు ఎంత అమ్మకాలు జరిగాయి?">📊 ఈరోజు అమ్మకాలు?</button>
-          <button type="button" class="voice-chip" data-chip="రమేష్ కి ఇంకా ఎంత అప్పు ఉంది?">📒 రమేష్ అప్పు ఎంత?</button>
-          <button type="button" class="voice-chip" data-chip="Gurazala గ్రామంలో అప్పులు ఉన్న వాళ్ళని చూపించు">🏘️ Gurazala అప్పులు</button>
-        </div>
-      </section>
-
-      <div class="quick-actions">
-        <a href="#sales" class="action-tile"><span class="action-icon">🧾</span><span>${esc(t("కొత్త బిల్ / అమ్మకం", "New Sale / Bill"))}</span></a>
-        <a href="#customers" class="action-tile"><span class="action-icon">👥</span><span>${esc(t("కస్టమర్ + అప్పు", "Customers & Appu"))}</span></a>
-        <a href="#villages" class="action-tile"><span class="action-icon">🏘️</span><span>${esc(t("గ్రామాల వారీ అప్పు", "Village Credit List"))}</span></a>
-        <a href="#reports" class="action-tile"><span class="action-icon">📈</span><span>${esc(t("లాభం & GST రిపోర్ట్", "Profit & GST"))}</span></a>
-      </div>
-
       <div class="page-header">
         <div>
           <h1>${esc(t("ఈరోజు షాప్ రిపోర్ట్", "Today's Shop Report"))} (${esc(fmtDmy(dr.date))})</h1>
@@ -1570,7 +1566,7 @@
         <div class="kpi-card success">
           <div class="kpi-label">${esc(t("వచ్చిన నగదు + PhonePe", "Cash & UPI Received"))}</div>
           <div class="kpi-value">${fmtInr(dr.cashReceivedSales)}</div>
-          <div class="kpi-sub">💵 ${fmtInr(dr.cashSalesToday)} · 📱 ${fmtInr(dr.upiSalesToday)} · ${esc(t("పాత వసూలు", "Old"))}: ${fmtInr(dr.oldCreditCollected)}</div>
+          <div class="kpi-sub">${fmtInr(dr.cashSalesToday)} · ${fmtInr(dr.upiSalesToday)} · ${esc(t("పాత", "Old"))}: ${fmtInr(dr.oldCreditCollected)}</div>
         </div>
         <div class="kpi-card warn">
           <div class="kpi-label">${esc(t("ఈరోజు కొత్త అప్పు", "New Credit (Appu)"))}</div>
@@ -1587,7 +1583,7 @@
       <div class="card" id="gh-todays-sales-card" style="display:none;">
         <div class="card-head">
           <div>
-            <h2>🧾 ${esc(t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today"))} (${esc(fmtDmy(dr.date))}) — ${fmtInr(dr.totalSales)}</h2>
+            <h2>${esc(t("ఈరోజు మొత్తం అమ్మకాలు", "Total Sales Today"))} (${esc(fmtDmy(dr.date))}) — ${fmtInr(dr.totalSales)}</h2>
             <p class="subtitle" style="margin:2px 0 0;">${dr.salesToday.length} ${esc(t("బిల్లులు నమోదయ్యాయి", "bills recorded on this date"))}</p>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
@@ -1598,7 +1594,7 @@
         ${dr.salesToday.length ? `
         <div class="table-wrap">
           <table>
-            <thead><tr><th>${esc(t("బిల్", "Bill #"))}</th><th>${esc(t("సమయం", "Date & Time"))}</th><th>${esc(t("కస్టమర్", "Customer"))}</th><th>${esc(t("వస్తువులు", "Items"))}</th><th class="num">${esc(t("మొత్తం", "Total"))}</th><th class="num">💵 Cash</th><th class="num">📱 UPI</th><th class="num">${esc(t("అప్పు", "Appu"))}</th></tr></thead>
+            <thead><tr><th>${esc(t("బిల్", "Bill #"))}</th><th>${esc(t("సమయం", "Date & Time"))}</th><th>${esc(t("కస్టమర్", "Customer"))}</th><th>${esc(t("వస్తువులు", "Items"))}</th><th class="num">${esc(t("మొత్తం", "Total"))}</th><th class="num">Cash</th><th class="num">UPI</th><th class="num">${esc(t("అప్పు", "Appu"))}</th></tr></thead>
             <tbody>
               ${dr.salesToday.map((st) => `
                 <tr>
@@ -1623,6 +1619,33 @@
           </table>
         </div>` : `<p class="subtitle">${esc(t("ఈ తేదీన అమ్మకాలు నమోదు కాలేదు.", "No sales recorded for this date."))}</p>`}
       </div>
+
+      <div class="quick-actions">
+        <a href="#sales" class="action-tile"><span class="action-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span>${esc(t("కొత్త బిల్ / అమ్మకం", "New Sale / Bill"))}</span></a>
+        <a href="#customers" class="action-tile"><span class="action-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17.5" cy="8.5" r="2.5"/><path d="M18 14.5a5 5 0 0 1 4 5.5"/></svg></span><span>${esc(t("కస్టమర్ + అప్పు", "Customers & Appu"))}</span></a>
+        <a href="#villages" class="action-tile"><span class="action-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span><span>${esc(t("గ్రామాల వారీ అప్పు", "Village Credit List"))}</span></a>
+        <a href="#reports" class="action-tile"><span class="action-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg></span><span>${esc(t("లాభం & GST రిపోర్ట్", "Profit & GST"))}</span></a>
+      </div>
+
+      <section class="voice-hero">
+        <div class="voice-hero-top">
+          <div>
+            <h2 style="margin:0 0 4px;">${esc(t("మన షాప్ — వాయిస్ అసిస్టెంట్", "Mana Shop — Voice Assistant"))}</h2>
+            <p class="subtitle" style="margin:0;">${esc(t("పైనున్న మైక్ బటన్ నొక్కి తెలుగులో లేదా ఇంగ్లీష్‌లో సహజంగా మాట్లాడండి. సేవ్ చేసే ముందు వివరాలు చదివి వినిపిస్తాము.", "Tap the mic at the top and speak naturally in Telugu or English. Readback confirmation appears before saving."))}</p>
+          </div>
+        </div>
+        <div class="voice-text-row">
+          <input type="text" id="voice-text-input" data-no-mic placeholder="${esc(t("ఉదా: రమేష్ కి 2000 రూపాయల వస్తువులు ఇచ్చాను...", "Type or speak command, e.g. Ramesh gave 2000 items..."))}">
+          <button type="button" id="voice-run-btn" class="btn">${esc(t("చెప్పు / నడుపు", "Run Command"))}</button>
+        </div>
+        <div class="voice-chips">
+          <button type="button" class="voice-chip" data-chip="రమేష్ కి 2000 రూపాయల వస్తువులు ఇచ్చాను">రమేష్ కి 2000 వస్తువులు</button>
+          <button type="button" class="voice-chip" data-chip="రమేష్ 500 రూపాయలు ఇచ్చాడు">రమేష్ 500 ఇచ్చాడు</button>
+          <button type="button" class="voice-chip" data-chip="ఈరోజు ఎంత అమ్మకాలు జరిగాయి?">ఈరోజు అమ్మకాలు?</button>
+          <button type="button" class="voice-chip" data-chip="రమేష్ కి ఇంకా ఎంత అప్పు ఉంది?">రమేష్ అప్పు ఎంత?</button>
+          <button type="button" class="voice-chip" data-chip="Gurazala గ్రామంలో అప్పులు ఉన్న వాళ్ళని చూపించు">Gurazala అప్పులు</button>
+        </div>
+      </section>
 
       <div class="grid-2">
         <div class="card">
