@@ -48,15 +48,11 @@
     <span class="action-icon">📒</span>
     <span>{{ t("అప్పుల ఖాతా", "Appu & Customers") }}</span>
   </a>
-  <a class="action-tile" href="{{ url_for('villages_page') }}">
+  <a class="action-tile" href="{{ url_for('villages_page') }}" data-spa-nav>
     <span class="action-icon">🏘️</span>
     <span>{{ t("గ్రామాల వారీగా", "Villages") }}</span>
   </a>
-  <a class="action-tile" href="{{ url_for('products_page') }}#add-stock">
-    <span class="action-icon">📦</span>
-    <span>{{ t("కొత్త స్టాక్", "Add Stock") }}</span>
-  </a>
-  <a class="action-tile" href="{{ url_for('reports_page') }}">
+  <a class="action-tile" href="{{ url_for('reports_page') }}" data-spa-nav>
     <span class="action-icon">📊</span>
     <span>{{ t("లాభం రిపోర్ట్", "Profit Reports") }}</span>
   </a>
@@ -265,55 +261,5 @@
       <p class="subtitle">{{ t("ఈరోజు పాత అప్పు వసూళ్లు లేవు.", "No old credit payments collected on this date.") }}</p>
     {% endif %}
   </div>
-</div>
-
-<div class="card">
-  <div class="card-head">
-    <h2>{{ t("మిగిలిన సరుకు", "Remaining Stock Overview") }}</h2>
-    <a href="{{ url_for('products_page') }}" class="btn btn-secondary btn-sm">{{ t("అన్ని వస్తువులు చూడండి", "View All Stock") }}</a>
-  </div>
-  {% if products %}
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>{{ t("వస్తువు", "Item") }}</th>
-          <th class="num">{{ t("మిగిలిన స్టాక్", "Remaining") }}</th>
-          <th class="num">{{ t("FIFO ఖర్చు", "FIFO Cost") }}</th>
-          <th class="num">{{ t("అమ్మకం ధర", "Selling Price") }}</th>
-          <th class="num">{{ t("ఒక్కో లాభం", "Profit / Item") }}</th>
-          <th>{{ t("స్థితి", "Status") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in products[:12] %}
-        <tr>
-          <td><span class="serial-pill">{{ p.item_number }}</span></td>
-          <td>
-            <a href="{{ url_for('product_detail', product_id=p.id) }}"><strong>{{ p.name }}</strong></a>
-            {% if p.name_te and lang != 'en' %}<div class="subtitle" style="font-size:0.8rem;">{{ p.name_te }}</div>{% endif %}
-          </td>
-          <td class="num"><strong>{{ p.remaining_stock | qty }} {{ p.unit }}</strong></td>
-          <td class="num">{{ p.fifo_cost_excl | inr }}</td>
-          <td class="num">{{ p.selling_price | inr }}</td>
-          <td class="num">{{ p.profit_per_item | inr }}</td>
-          <td>
-            {% if p.remaining_stock <= 0 %}
-              <span class="badge badge-red">{{ t("అయిపోయింది", "Out of Stock") }}</span>
-            {% elif p.is_low_stock %}
-              <span class="badge badge-amber">{{ t("తక్కువ స్టాక్", "Low Stock") }}</span>
-            {% else %}
-              <span class="badge badge-green">{{ t("అందుబాటులో ఉంది", "Available") }}</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-    <p class="subtitle">{{ t("ఇంకా వస్తువులు ఏవీ జోడించలేదు.", "No products added yet.") }} <a href="{{ url_for('products_page') }}">{{ t("కొత్త వస్తువు జోడించండి", "Add your first product") }}</a></p>
-  {% endif %}
 </div>
 {% endblock %}

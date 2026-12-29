@@ -1522,7 +1522,6 @@
   function renderDashboard(root) {
     const dr = getDailyReport(ui.dashDate);
     const totalPendingAll = activeCustomers().reduce((acc, c) => acc + getCustomerSummary(c.id).pendingBalance, 0);
-    const prods = state.products.map(getProductStats);
 
     root.innerHTML = `
       <section class="voice-hero">
@@ -1549,7 +1548,6 @@
         <a href="#sales" class="action-tile"><span class="action-icon">🧾</span><span>${esc(t("కొత్త బిల్ / అమ్మకం", "New Sale / Bill"))}</span></a>
         <a href="#customers" class="action-tile"><span class="action-icon">👥</span><span>${esc(t("కస్టమర్ + అప్పు", "Customers & Appu"))}</span></a>
         <a href="#villages" class="action-tile"><span class="action-icon">🏘️</span><span>${esc(t("గ్రామాల వారీ అప్పు", "Village Credit List"))}</span></a>
-        <a href="#products" class="action-tile"><span class="action-icon">📦</span><span>${esc(t("సరుకు & కొనుగోలు", "Add Stock / Prices"))}</span></a>
         <a href="#reports" class="action-tile"><span class="action-icon">📈</span><span>${esc(t("లాభం & GST రిపోర్ట్", "Profit & GST"))}</span></a>
       </div>
 
@@ -1670,31 +1668,6 @@
               </table>
             </div>` : `<p class="subtitle">${esc(t("ఈరోజు పాత అప్పు వసూళ్లు లేవు.", "No old credit collected on this date."))}</p>`}
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>${esc(t("మిగిలిన సరుకు", "Remaining Stock Overview"))}</h2>
-          <a href="#products" class="btn btn-secondary btn-sm">${esc(t("అన్ని వస్తువులు", "View All Stock"))}</a>
-        </div>
-        ${prods.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>${esc(t("వస్తువు", "Item"))}</th><th class="num">${esc(t("మిగిలింది", "Remaining"))}</th><th class="num">${esc(t("FIFO ఖర్చు", "FIFO Cost"))}</th><th class="num">${esc(t("అమ్మకం ధర", "Selling Price"))}</th><th class="num">${esc(t("ఒక్కో లాభం", "Profit/Item"))}</th><th>${esc(t("స్థితి", "Status"))}</th></tr></thead>
-            <tbody>
-              ${prods.slice(0, 10).map((p) => `
-                <tr>
-                  <td><span class="serial-pill">${esc(p.itemNumber)}</span></td>
-                  <td><a href="#product/${p.id}"><strong>${esc(p.name)}</strong></a>${p.nameTe && state.settings.lang !== "en" ? `<div class="subtitle" style="font-size:0.8rem;">${esc(p.nameTe)}</div>` : ""}</td>
-                  <td class="num"><strong>${fmtQty(p.remainingStock)} ${esc(p.unit)}</strong></td>
-                  <td class="num">${fmtInr(p.fifoExcl)}</td>
-                  <td class="num">${fmtInr(p.sellingPrice)}</td>
-                  <td class="num">${fmtInr(p.profitPerItem)}</td>
-                  <td>${p.remainingStock <= 0 ? `<span class="badge badge-red">${esc(t("అయిపోయింది", "Out of Stock"))}</span>` : p.isLowStock ? `<span class="badge badge-amber">${esc(t("తక్కువ", "Low"))}</span>` : `<span class="badge badge-green">${esc(t("ఉంది", "Available"))}</span>`}</td>
-                </tr>`).join("")}
-            </tbody>
-          </table>
-        </div>` : `<p class="subtitle">${esc(t("సరుకు లేదు.", "No stock products yet."))}</p>`}
       </div>
     `;
 

@@ -835,6 +835,8 @@ class ManaShopTests(unittest.TestCase):
         self.assertIn("Rama Rao", dash)
         self.assertIn("Walk-in Cash", dash)
         self.assertIn("Rice Taaadu", dash)
+        self.assertNotIn("Add Stock", dash)
+        self.assertNotIn("Remaining Stock Overview", dash)
 
         # 2. Turn ON top-left shop details toggle in Settings & edit phone/name
         self.client.post(
